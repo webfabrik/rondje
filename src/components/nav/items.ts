@@ -1,5 +1,5 @@
 // Navigatie op één plek. Desktop: zijbalk links. Mobiel: tabbalk onderin (max. 4 tabs).
-import { Activity, CalendarDays, MapPinned, Route, Settings, ShieldCheck, User, type LucideIcon } from "lucide-react";
+import { Activity, CalendarDays, ChartNoAxesCombined, MapPinned, Route, Settings, ShieldCheck, User, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -10,9 +10,11 @@ export interface NavItem {
 }
 
 const isActivities = (p: string) => p === "/" || p.startsWith("/activiteit");
+const isInsights = (p: string) => p.startsWith("/inzichten");
 
 export const SIDEBAR_MAIN: NavItem[] = [
   { href: "/", label: "Activiteiten", icon: Activity, match: isActivities },
+  { href: "/inzichten", label: "Inzichten", icon: ChartNoAxesCombined, match: isInsights },
   {
     href: "/routes",
     label: "Routes",
@@ -34,7 +36,8 @@ export const ADMIN_ITEM: NavItem = {
 };
 
 export const TABS: NavItem[] = [
-  { href: "/", label: "Activiteiten", icon: Activity, match: isActivities },
+  // Inzichten heeft geen eigen tab (max. 4); bereikbaar vanaf de activiteitenpagina.
+  { href: "/", label: "Activiteiten", icon: Activity, match: (p) => isActivities(p) || isInsights(p) },
   { href: "/routes", label: "Routes", icon: Route, match: (p) => p.startsWith("/routes") },
   { href: "/trainingsplan", label: "Training", icon: CalendarDays, match: (p) => p.startsWith("/trainingsplan") },
   {

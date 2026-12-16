@@ -20,10 +20,17 @@ const TINT: Record<Sport, string> = {
 };
 
 /** Sporticoon in een gekleurd vlak. */
-export function SportIcon({ sport, size = "md" }: { sport: Sport; size?: "sm" | "md" | "lg" }) {
+export function SportIcon({ sport, size = "md" }: { sport: Sport; size?: "xs" | "sm" | "md" | "lg" }) {
   const Icon = ICONS[sport] ?? Timer;
-  const box = size === "lg" ? "size-12 rounded-2xl" : size === "sm" ? "size-8 rounded-lg" : "size-10 rounded-xl";
-  const icon = size === "lg" ? "size-6" : size === "sm" ? "size-4" : "size-5";
+  const box =
+    size === "lg"
+      ? "size-12 rounded-2xl"
+      : size === "sm"
+        ? "size-8 rounded-lg"
+        : size === "xs"
+          ? "size-6 rounded-md ring-2 ring-white"
+          : "size-10 rounded-xl";
+  const icon = size === "lg" ? "size-6" : size === "sm" ? "size-4" : size === "xs" ? "size-3.5" : "size-5";
   return (
     <span className={`grid shrink-0 place-items-center ${box} ${TINT[sport] ?? TINT.other}`} title={SPORT_LABEL[sport]}>
       <Icon className={icon} strokeWidth={2} />
