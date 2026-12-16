@@ -14,28 +14,105 @@ export const INITIAL_DAYS = 90;
 /** Per run maximaal zoveel activiteiten downloaden (Supabase-functies hebben een tijdslimiet). */
 export const MAX_PER_RUN = 15;
 
-export class GarminError extends Error {
-  readonly status?: number;
-  constructor(message: string, status?: number) {
-    super(message);
-    this.status = status;
+/** Soort fout, bepaalt wat de gebruiker moet doen (zie docs/help/garmin.md). */
+export type GarminErrorKind = "auth" | "rate_limit" | "garmin_down" | "other";
+/** Bij welke stap het misging: sleutel inwisselen voor een token, of data ophalen. */
+export type GarminStage = "token" | "data";
+
+export function classifyStatus(status?: number): GarminErrorKind {
+  if (status === 401 || status === 403) return "auth";
+  if (status === 429) return "rate_limit";
+  if (status !== undefined && status >= 500) return "garmin_down";
+  return "other";
+}
+
+/** Begrijpelijke uitleg voor in de app. Technische details gaan naar de logs en sync_runs. */
+export function friendlyGarminMessage(kind: GarminErrorKind, stage: GarminStage, status?: number): string {
+  const code = status ? ` (${status})` : "";
+  switch (kind) {
+    case "auth":
+      return "Garmin accepteert je API-sleutel niet meer. Hij is waarschijnlijk verlopen of verwijderd. Maak in Garmin Connect een nieuwe sleutel en plak die bij Instellingen → Koppelingen.";
+    case "rate_limit":
+      return "Garmin vraagt ons even te wachten (te veel verzoeken). De volgende automatische sync probeert het opnieuw; niet vaker op Nu ophalen drukken.";
+    case "garmin_down":
+      return stage === "token"
+        ? `Garmin gaf een serverfout${code} bij het aanmelden met je sleutel. Dat is vaak tijdelijk en we proberen het elk uur opnieuw. Heb je de sleutel in Garmin Connect verwijderd of vernieuwd? Plak dan de nieuwe bij Instellingen → Koppelingen.`
+        : `Garmin gaf een serverfout${code} bij het ophalen van activiteiten. Dat is meestal tijdelijk; we proberen het elk uur opnieuw.`;
+    default:
+      return `Ophalen bij Garmin mislukte${code}. We proberen het elk uur opnieuw.`;
   }
 }
 
-export async function obtainBearerToken(apiKey: string, fetchFn = fetch): Promise<string> {
-  const res = await fetchFn(BASE_URL + TOKEN_PATH, {
-    method: "POST",
-    headers: { Accept: "*/*", Authorization: `ApiKey ${apiKey.trim()}` },
-  });
-  if (!res.ok) {
-    throw new GarminError(
-      res.status === 401 || res.status === 403
-        ? "Garmin weigert de sleutel (verlopen of ingetrokken?)"
-        : `Garmin token-aanvraag mislukt (${res.status})`,
-      res.status,
-    );
+export class GarminError extends Error {
+  readonly status?: number;
+  readonly kind: GarminErrorKind;
+  readonly stage: GarminStage;
+  /** Technisch detail (pad, status, begin van Garmins antwoord) voor logs. Bevat nooit de sleutel of het token. */
+  readonly detail: string;
+  constructor(stage: GarminStage, status?: number, detail = "") {
+    const kind = classifyStatus(status);
+    super(friendlyGarminMessage(kind, stage, status));
+    this.status = status;
+    this.kind = kind;
+    this.stage = stage;
+    this.detail = detail;
   }
-  return (await res.text()).trim();
+}
+
+/** Kort, veilig stukje van Garmins foutantwoord voor de logs. */
+async function responseSnippet(res: Response): Promise<string> {
+  try {
+    const text = (await res.text()).replace(/\s+/g, " ").trim();
+    // Voor de zekerheid: niets wat op een JWT lijkt in de logs.
+    return text.replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, "[token]").slice(0, 300);
+  } catch {
+    return "";
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Wissel de persoonlijke sleutel in voor een bearer-token. Bij een serverfout één keer opnieuw proberen. */
+export async function obtainBearerToken(
+  apiKey: string,
+  fetchFn: typeof fetch = fetch,
+  opts: { retryDelayMs?: number } = {},
+): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetchFn(BASE_URL + TOKEN_PATH, {
+      method: "POST",
+      headers: { Accept: "*/*", Authorization: `ApiKey ${apiKey.trim()}` },
+    });
+    if (res.ok) return (await res.text()).trim();
+    const detail = `POST ${TOKEN_PATH} -> ${res.status} ${await responseSnippet(res)}`;
+    if (res.status >= 500 && attempt === 0) {
+      await sleep(opts.retryDelayMs ?? 2000);
+      continue;
+    }
+    throw new GarminError("token", res.status, detail);
+  }
+}
+
+/** Verloopmoment uit de `exp`-claim van het token (zonder handtekening te controleren). */
+export function tokenExpiry(token: string): Date | null {
+  try {
+    const part = token.split(".")[1];
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (part.length % 4)) % 4);
+    const exp = JSON.parse(atob(b64)).exp;
+    return typeof exp === "number" ? new Date(exp * 1000) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Token pas vernieuwen als het binnen dit venster verloopt (zelfde als Garmins eigen client). */
+export const TOKEN_REFRESH_WINDOW_MS = 60 * 60 * 1000;
+
+/** Opslag voor het bearer-token tussen runs (in Vault, via de Edge Function). */
+export interface TokenStore {
+  get(): Promise<{ token: string; expiresAt: Date | null } | null>;
+  save(token: string, expiresAt: Date): Promise<void>;
+  clear(): Promise<void>;
 }
 
 export interface GarminActivitySummary {
@@ -47,7 +124,7 @@ export interface GarminActivitySummary {
 }
 
 export class GarminClient {
-  private token: string;
+  token: string;
   private fetchFn: typeof fetch;
   constructor(token: string, fetchFn: typeof fetch = fetch) {
     this.token = token;
@@ -60,7 +137,7 @@ export class GarminClient {
     const res = await this.fetchFn(url, {
       headers: { Authorization: `Bearer ${this.token}`, Accept: accept },
     });
-    if (!res.ok) throw new GarminError(`Garmin ${path} gaf ${res.status}`, res.status);
+    if (!res.ok) throw new GarminError("data", res.status, `GET ${path} -> ${res.status} ${await responseSnippet(res)}`);
     return res;
   }
 
@@ -109,6 +186,8 @@ export function garminConnector(deps: {
   isKnown: (sourceIds: string[]) => Promise<Set<string>>;
   fetchFn?: typeof fetch;
   now?: () => Date;
+  tokenStore?: TokenStore;
+  retryDelayMs?: number;
 }): Connector {
   return {
     providerId: "garmin",
@@ -119,18 +198,38 @@ export function garminConnector(deps: {
         ? new Date(new Date(cursor.lastStart).getTime() - 24 * 3600 * 1000) // dag overlap
         : new Date(now.getTime() - INITIAL_DAYS * 24 * 3600 * 1000);
 
-      const token = await obtainBearerToken(secret, deps.fetchFn);
-      const client = new GarminClient(token, deps.fetchFn);
+      // Bewaard token hergebruiken; alleen een nieuw aanvragen als het (bijna) verlopen is.
+      const fresh = async () => {
+        const t = await obtainBearerToken(secret, deps.fetchFn, { retryDelayMs: deps.retryDelayMs });
+        const exp = tokenExpiry(t);
+        if (exp) await deps.tokenStore?.save(t, exp);
+        return t;
+      };
+      const cached = await deps.tokenStore?.get().catch(() => null);
+      const usable = cached?.expiresAt && cached.expiresAt.getTime() - now.getTime() > TOKEN_REFRESH_WINDOW_MS;
+      let fromCache = Boolean(usable);
+      const client = new GarminClient(usable ? cached!.token : await fresh(), deps.fetchFn);
 
       // Alle samenvattingen sinds `since` ophalen (nieuwste eerst).
       const summaries: GarminActivitySummary[] = [];
       for (let start = 0; ; start += PAGE_SIZE) {
-        const page = await client.searchActivities({
+        const query = {
           start,
           limit: PAGE_SIZE,
           startDate: isoDate(since),
           endDate: isoDate(new Date(now.getTime() + 24 * 3600 * 1000)),
-        });
+        };
+        let page: GarminActivitySummary[];
+        try {
+          page = await client.searchActivities(query);
+        } catch (e) {
+          // Bewaard token kan eerder ongeldig worden (bv. ingetrokken): één keer met een nieuw token proberen.
+          if (!(fromCache && e instanceof GarminError && e.kind === "auth")) throw e;
+          fromCache = false;
+          await deps.tokenStore?.clear();
+          client.token = await fresh();
+          page = await client.searchActivities(query);
+        }
         summaries.push(...page);
         if (page.length < PAGE_SIZE) break;
       }

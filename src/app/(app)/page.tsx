@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Activity as ActivityIcon, Clock, Mountain, Route } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getConnections, listActivities, type ActivityListItem } from "@/lib/api";
+import { getConnections, listActivities, type ActivityListItem, type Connection } from "@/lib/api";
 import { getMyProfile } from "@/lib/profile-api";
 import {
   SPORT_LABEL,
@@ -54,9 +54,7 @@ async function Activities() {
           </Link>
         </div>
       )}
-      {garmin?.last_error && (
-        <div className="card border-red-200 bg-red-50 p-4 text-sm text-red-800">Laatste Garmin-sync mislukte: {garmin.last_error}</div>
-      )}
+      {garmin?.last_error && <SyncProblem garmin={garmin} />}
 
       {activities.length > 0 && <WeekSummary activities={activities} units={units} />}
 
@@ -150,5 +148,34 @@ function WeekSummary({ activities, units }: { activities: ActivityListItem[]; un
         ))}
       </div>
     </section>
+  );
+}
+
+/** Begrijpelijke melding als de Garmin-sync mislukt, met wat je kunt doen. */
+function SyncProblem({ garmin }: { garmin: Connection }) {
+  const needsKey = garmin.error_kind === "auth" || garmin.status === "error";
+  return (
+    <div className="card flex flex-col gap-3 border-red-200 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">
+          Garmin-sync mislukt
+          {garmin.error_count > 1 && <span className="font-normal text-red-700"> · {garmin.error_count} keer op rij</span>}
+          {garmin.last_synced_at && (
+            <span className="font-normal text-red-700"> · laatst gelukt {dateTime(garmin.last_synced_at)}</span>
+          )}
+        </p>
+        <p className="mt-0.5 text-red-800">{garmin.last_error}</p>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <Link href="/help/garmin#foutmeldingen-en-wat-je-doet" className="btn btn-secondary btn-sm">
+          Uitleg
+        </Link>
+        {needsKey && (
+          <Link href="/instellingen#koppelingen" className="btn btn-primary btn-sm">
+            Nieuwe sleutel
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }

@@ -61,7 +61,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | --- | --- |
 | `profiles` | Eén per gebruiker: naam, `role` (`admin`/`member`), `units`, hartslaginstellingen (`max_heart_rate`, `hr_zones`) |
 | `invites` | Uitgenodigde e-mailadressen. Een trigger op `auth.users` weigert accounts zonder uitnodiging |
-| `providers`, `connections` | Bronnen en koppelingen per gebruiker; geheimen in Vault (`save_provider_key`) |
+| `providers`, `connections` | Bronnen en koppelingen per gebruiker; sleutel en bewaard bearer-token in Vault (`save_provider_key`, `save_connection_token`); `error_kind`/`error_count` voor foutmeldingen |
 | `activities`, `activity_streams` | Eigen activiteitenformaat + tijdreeksen (GPS, hoogte, hartslag, snelheid, cadans, vermogen, temperatuur) |
 | `sync_runs` | Logboek van synchronisaties |
 | `routes` (+ view `routes_geojson`) | Opgeslagen/geplande routes (PostGIS) |
@@ -105,8 +105,14 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 - Kaarten: MapLibre met OSM-rastertegels. `components/route-editor/` (RouteEditor, RouteView,
   ElevationProfile; editorgegevens in `routes.waypoints` v2) en `components/activity/ActivityMap.tsx` (activiteit, met hover-marker en gemarkeerde stukken).
 
+## Help
+
+- De help staat in `docs/help/*.md` (enige bron) en verschijnt automatisch op `/help` in de app.
+  Begin daar om te snappen hoe een onderdeel werkt (bv. `docs/help/garmin.md`: sync, limieten, foutsoorten).
+- Nieuwe of gewijzigde feature? Werk de help in dezelfde PR bij. Opbouw: zie `docs/help/README.md`.
+
 ## Pagina's
 
 `/` activiteiten · `/activiteit/[id]` detail (kaart gekoppeld aan grafieken, splits, zones, beste prestaties) ·
 `/routes`, `/routes/[id]`, `/routes/plannen` · `/trainingsplan` · `/instellingen` (profiel, eenheden, hartslag,
-koppelingen, account) · `/beheer` (alleen admins) · `/login`, `/welkom`.
+koppelingen, account) · `/help`, `/help/[onderwerp]` · `/beheer` (alleen admins) · `/login`, `/welkom`.
