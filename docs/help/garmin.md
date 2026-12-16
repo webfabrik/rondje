@@ -51,13 +51,19 @@ verzoeken achter elkaar kan ertoe leiden dat Garmin je even blokkeert (zie Limie
 | Geldigheid sleutel | 30, 90, 180 dagen of 1 jaar (jij kiest) | Daarna werkt de sync niet meer tot je een nieuwe sleutel plakt |
 | Wiens data | Alleen je eigen Garmin-account | Elk clublid koppelt zijn eigen sleutel |
 | Hoe de data binnenkomt | Rondje moet zelf vragen (geen meldingen van Garmin) | Daarom de sync elk uur |
-| Aantal verzoeken | Garmin publiceert geen vaste limiet | Bij te veel verzoeken antwoordt Garmin met "even wachten" (429) |
+| Toegangstoken | 24 uur geldig (of korter als de sleutel eerder verloopt); geen refresh-tokens | Rondje vraagt ongeveer eens per 23 uur een nieuw token aan |
+| Aantal verzoeken | Garmin noemt geen vaste limiet, maar mag die altijd instellen of wijzigen | Bij te veel verzoeken kan Garmin vertragen, weigeren (429) of je toegang tijdelijk blokkeren, zonder waarschuwing |
 | Activiteiten per sync | 15 (eigen keuze in Rondje) | Rest volgt in de volgende uren |
 | Eerste keer | 90 dagen terug (eigen keuze in Rondje) | Oudere activiteiten komen niet automatisch mee |
 
 Wat Rondje per uur bij Garmin doet: één keer de lijst met recente activiteiten opvragen, en per nieuwe
-activiteit het .FIT-bestand downloaden. Het tijdelijke toegangsbewijs (zie hieronder) wordt bewaard en maar
-af en toe vernieuwd. Dat is ruim binnen wat Garmin voor persoonlijk gebruik verwacht.
+activiteit het .FIT-bestand downloaden. Je sleutel zelf werkt niet rechtstreeks: Rondje wisselt hem in voor een
+toegangstoken dat 24 uur geldig is, bewaart dat versleuteld, en vraagt pas een nieuw aan als het binnen een uur
+verloopt. Dat is ruim binnen wat Garmin voor persoonlijk gebruik verwacht.
+
+**Gebruiksvoorwaarden in het kort** (Garmin Connect Personal API Supplemental Terms): de sleutel is persoonlijk,
+alleen voor tools die je voor jezelf maakt of draait, en je mag hem met niemand delen. Garmin mag limieten
+instellen en bij overtreding je toegang stoppen en de sleutel intrekken.
 
 ## Foutmeldingen en wat je doet
 
@@ -66,7 +72,7 @@ Gaat er iets mis, dan zie je bovenaan Activiteiten een rode melding. Wat die bet
 | Melding | Wat er aan de hand is | Wat Rondje doet | Wat jij doet |
 | --- | --- | --- | --- |
 | *Garmin accepteert je API-sleutel niet meer* | Sleutel verlopen of verwijderd in Garmin Connect | Stopt met automatisch proberen | Nieuwe sleutel maken en plakken bij Instellingen → Koppelingen |
-| *Garmin gaf een serverfout bij het aanmelden met je sleutel* | Garmin had een storing, **of** de sleutel is in Garmin Connect verwijderd of vernieuwd | Probeert het elk uur opnieuw | Een paar uur afwachten. Heb je de sleutel verwijderd of vernieuwd? Plak de nieuwe |
+| *Garmin gaf een serverfout bij het aanmelden met je sleutel* | Storing bij Garmin (zie hieronder wat er op 16 december speelde) | Probeert het elk uur opnieuw | Een paar uur afwachten. Blijft het? Meld het, dan zoeken we het uit |
 | *Garmin gaf een serverfout bij het ophalen van activiteiten* | Storing bij Garmin | Probeert het elk uur opnieuw | Niets, afwachten |
 | *Garmin vraagt ons even te wachten* | Te veel verzoeken achter elkaar | Probeert het volgend uur opnieuw | Niet op Nu ophalen drukken, afwachten |
 | *Er ging iets mis bij het verwerken* | Fout in Rondje zelf, bv. een bestand dat niet gelezen kon worden | Probeert het elk uur opnieuw | Blijft het staan? Meld het, met datum en tijd |
@@ -74,9 +80,10 @@ Gaat er iets mis, dan zie je bovenaan Activiteiten een rode melding. Wat die bet
 Zodra een sync weer lukt, verdwijnt de melding vanzelf. Een nieuwe sleutel plakken wist de melding ook.
 
 **Wat er op 16 december gebeurde:** vanaf 17:07 (Nederlandse tijd) gaf Garmin een serverfout (500) bij het
-aanmelden, terwijl het om 16:07 nog werkte. Dat was kort na het advies om de sleutel te vernieuwen, omdat
-hij in een chat geplakt was. Waarschijnlijk geeft Garmin bij een verwijderde sleutel dus (soms) een 500 in plaats
-van een nette "geweigerd". Daarom noemt de melding nu beide mogelijkheden.
+aanmelden, ook met een gloednieuwe sleutel. Uitgezocht: dezelfde sleutel werkte wél vanaf een server in de VS,
+maar gaf een 500 vanaf Supabase in Frankfurt en Londen. Een ongeldige sleutel gaf vanaf al die plekken netjes
+een 401. Het probleem zat dus bij Garmins Europese kant, niet bij de sleutel. Sindsdien draait de sync in de
+Supabase-regio us-east-1 (zie *Voor ontwikkelaars*). Gaat het in Europa weer goed, dan kan dat terug.
 
 ## Waar je op moet letten
 
@@ -98,16 +105,22 @@ van een nette "geweigerd". Daarom noemt de melding nu beide mogelijkheden.
    header `x-cron-secret` (Vault-geheim `cron_secret`). Die neemt alle koppelingen met `status = 'active'`.
 2. **Nu ophalen** roept dezelfde functie aan met de gebruikers-JWT (`syncGarminNow` in `src/lib/api.ts`);
    dan alleen de eigen koppeling, ook als `status = 'error'`.
-3. De functie haalt de sleutel uit Vault (`get_connection_secret`) en het bewaarde bearer-token
+3. Beide aanroepen sturen `x-region: us-east-1` (cron-migratie `*_garmin_sync_us_region.sql`,
+   `FunctionRegion.UsEast1` in `syncGarminNow`), zodat de functie in de VS draait. Reden: op 16 dec 2026 gaf
+   Garmins token-endpoint vanaf eu-central-1 en eu-west-2 een lege 500 voor geldige sleutels, vanaf us-east-1
+   een token. De data wordt nog steeds in Frankfurt opgeslagen. Wil je terug naar Europa: test eerst met een
+   echte sleutel vanaf een EU-regio, en haal dan de header op beide plekken weg.
+4. De functie haalt de sleutel uit Vault (`get_connection_secret`) en het bewaarde bearer-token
    (`get_connection_token`). Is het token er niet of verloopt het binnen een uur, dan wisselt hij de sleutel in:
    `POST https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token`
-   met `Authorization: ApiKey <sleutel>`. Het antwoord is een JWT; de `exp` bepaalt hoe lang het geldig is.
+   met `Authorization: ApiKey <sleutel>`. Het antwoord is een JWT, volgens Garmin 24 uur geldig (of tot de sleutel
+   verloopt); de `exp`-claim is leidend. Refresh-tokens bestaan niet: gewoon opnieuw de sleutel inwisselen.
    Nieuw token gaat terug in Vault (`save_connection_token`).
-4. Activiteitenlijst: `GET /activitylist-service/activities/search/activities` (pagina's van 50, vanaf
+5. Activiteitenlijst: `GET /activitylist-service/activities/search/activities` (pagina's van 50, vanaf
    `sync_cursor.lastStart` min een dag, eerste keer 90 dagen). Per nieuwe activiteit:
    `GET /download-service/files/activity/{id}` (ZIP met .FIT), parsen met `_shared/fit.ts`, opslaan met
    `_shared/store.ts` (tabellen `activities` en `activity_streams`, bestand in bucket `activity-files`).
-5. Elke run komt in `sync_runs`. De koppeling krijgt `last_synced_at`, `sync_cursor`, en bij fouten
+6. Elke run komt in `sync_runs`. De koppeling krijgt `last_synced_at`, `sync_cursor`, en bij fouten
    `last_error` (de tekst voor de gebruiker), `error_kind` en `error_count` (fouten op rij).
 
 **Foutsoorten** (`classifyStatus` in `supabase/functions/_shared/garmin.ts`)

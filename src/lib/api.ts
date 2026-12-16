@@ -1,6 +1,6 @@
 // Datatoegang via Supabase. Neemt een client als parameter, zodat website en
 // (later) de Expo-app dezelfde functies gebruiken.
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { FunctionRegion, type SupabaseClient } from "@supabase/supabase-js";
 import type { Sport } from "./connectors/types";
 
 export interface ActivityListItem {
@@ -128,9 +128,15 @@ export async function deleteConnection(db: SupabaseClient, id: string) {
   if (error) throw error;
 }
 
-/** Start direct een Garmin-synchronisatie voor de ingelogde gebruiker. */
+/**
+ * Start direct een Garmin-synchronisatie voor de ingelogde gebruiker.
+ * Draait in us-east-1: vanaf Europese regio's geeft Garmins token-endpoint een 500 (zie docs/help/garmin.md).
+ */
 export async function syncGarminNow(db: SupabaseClient) {
-  const { data, error } = await db.functions.invoke("garmin-sync", { body: { mode: "manual" } });
+  const { data, error } = await db.functions.invoke("garmin-sync", {
+    body: { mode: "manual" },
+    region: FunctionRegion.UsEast1,
+  });
   if (error) throw error;
   return data as { results: { added?: number; error?: string }[]; message?: string };
 }
