@@ -116,7 +116,7 @@ function whoami(req) {
   }
 }
 
-/** Garmin-koppeling met een lopende backfill, zodat Instellingen die tak server-side rendert. */
+/** Garmin-koppeling van LIST_USER met een lopende backfill, zodat Instellingen die tak server-side rendert. */
 const GARMIN_CONNECTION = {
   id: "00000000-0000-4000-8000-0000000000c1",
   provider_id: "garmin",
@@ -219,7 +219,7 @@ const server = http.createServer(async (req, res) => {
         ? me ? [me.profile] : []
         : table === "activities" && me === USERS[LIST_USER.email] && listQuery
           ? ACTIVITIES
-          : table === "connections" && me
+          : table === "connections" && me === USERS[LIST_USER.email]
             ? [GARMIN_CONNECTION]
             : [];
     if (wantsObject) return rows.length === 1 ? send(res, 200, rows[0]) : send(res, 406, { code: "PGRST116", message: "no rows" });
