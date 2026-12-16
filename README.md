@@ -1,4 +1,4 @@
-# Strava Kloon
+# Rondje
 
 Eigen sportplatform op OpenStreetMap: activiteiten binnenhalen van je apparaten en apps, bekijken op de kaart, en later routes plannen en GPX importeren/exporteren.
 
