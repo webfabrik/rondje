@@ -1,6 +1,122 @@
 @import "tailwindcss";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
+/*
+ * Design-systeem van Rondje. Zie AGENTS.md ("Design en componenten").
+ * Accent: brand (oranje), grijs: zinc. Gebruik de componentklassen hieronder
+ * (btn, card, input, chip, stat) in plaats van losse stijlen per pagina.
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-brand-50: #fff5ed;
+  --color-brand-100: #ffe8d4;
+  --color-brand-200: #ffcda8;
+  --color-brand-300: #ffa970;
+  --color-brand-400: #ff7a37;
+  --color-brand-500: #fc5a10;
+  --color-brand-600: #ed4006;
+  --color-brand-700: #c42f07;
+  --color-brand-800: #9c270e;
+  --color-brand-900: #7e240f;
+
+  /* Vaste kleuren voor grafieken en zones */
+  --color-chart-elevation: #64748b;
+  --color-chart-speed: #2563eb;
+  --color-chart-heart: #e11d48;
+  --color-chart-cadence: #7c3aed;
+  --color-chart-power: #d97706;
+  --color-zone-1: #94a3b8;
+  --color-zone-2: #38bdf8;
+  --color-zone-3: #22c55e;
+  --color-zone-4: #f59e0b;
+  --color-zone-5: #ef4444;
+}
+
+/*
+ * Layout-variabelen. --nav-h: mobiele kopbalk, --tabbar-h: mobiele tabbalk
+ * (inclusief safe area). Op desktop zijn beide 0 (navigatie staat links).
+ */
+:root {
+  --nav-h: 3.5rem;
+  --tabbar-h: calc(4rem + env(safe-area-inset-bottom));
+  --sidebar-w: 15rem;
+}
+@media (min-width: 768px) {
+  :root {
+    --nav-h: 0px;
+    --tabbar-h: 0px;
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Pagina's die de volle breedte/hoogte nodig hebben (kaart-editor): wrapper krijgt .rondje-fullbleed */
+main:has(.rondje-fullbleed) {
+  max-width: none;
+  padding: 0;
+}
+.rondje-fullbleed {
+  height: calc(100dvh - var(--nav-h, 0px) - var(--tabbar-h, 0px));
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-zinc-200/70 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04),0_1px_8px_rgb(0_0_0/0.03)];
+  }
+  .card-hover {
+    @apply transition hover:border-zinc-300 hover:shadow-[0_2px_4px_rgb(0_0_0/0.05),0_8px_24px_rgb(0_0_0/0.06)];
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap transition select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800;
+  }
+  .btn-secondary {
+    @apply border border-zinc-200 bg-white text-zinc-800 shadow-sm hover:bg-zinc-50 active:bg-zinc-100;
+  }
+  .btn-ghost {
+    @apply text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900;
+  }
+  .btn-danger {
+    @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
+  }
+  .btn-sm {
+    @apply rounded-lg px-3 py-1.5 text-xs;
+  }
+  .input {
+    @apply w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 shadow-sm transition outline-none placeholder:text-zinc-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-100;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold tracking-wide text-zinc-500 uppercase;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-700;
+  }
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl;
+  }
+  .section-title {
+    @apply text-base font-semibold tracking-tight text-zinc-900;
+  }
+  .stat-label {
+    @apply text-[11px] font-semibold tracking-wider text-zinc-500 uppercase;
+  }
+  .stat-value {
+    @apply text-xl font-bold tracking-tight text-zinc-900 tabular-nums md:text-2xl;
+  }
+}
+
+/* Pagina's zonder app-schil (login, welkom): wrapper krijgt .rondje-bare */
+body:has(.rondje-bare) .app-chrome {
+  display: none;
+}
+body:has(.rondje-bare) .app-frame {
+  padding: 0;
 }
