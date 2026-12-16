@@ -1,5 +1,16 @@
 // Navigatie op één plek. Desktop: zijbalk links. Mobiel: tabbalk onderin (max. 4 tabs).
-import { Activity, CalendarDays, ChartNoAxesCombined, MapPinned, Route, Settings, ShieldCheck, User, type LucideIcon } from "lucide-react";
+import {
+  Activity,
+  CalendarDays,
+  ChartNoAxesCombined,
+  LifeBuoy,
+  MapPinned,
+  Route,
+  Settings,
+  ShieldCheck,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -27,6 +38,7 @@ export const SIDEBAR_MAIN: NavItem[] = [
 
 export const SIDEBAR_ACCOUNT: NavItem[] = [
   { href: "/instellingen", label: "Instellingen", icon: Settings, match: (p) => p.startsWith("/instellingen") },
+  { href: "/help", label: "Help", icon: LifeBuoy, match: (p) => p.startsWith("/help") },
 ];
 export const ADMIN_ITEM: NavItem = {
   href: "/beheer",
@@ -44,7 +56,7 @@ export const TABS: NavItem[] = [
     href: "/instellingen",
     label: "Jij",
     icon: User,
-    match: (p) => p.startsWith("/instellingen") || p.startsWith("/beheer"),
+    match: (p) => p.startsWith("/instellingen") || p.startsWith("/beheer") || p.startsWith("/help"),
   },
 ];
 

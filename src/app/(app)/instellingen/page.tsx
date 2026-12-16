@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, ShieldCheck } from "lucide-react";
+import { ChevronRight, LifeBuoy, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getConnections, highestHeartRate } from "@/lib/api";
 import { displayName, getMyProfile } from "@/lib/profile-api";
@@ -63,6 +63,12 @@ async function Settings() {
         </Link>
       )}
 
+      <Link href="/help" className="card card-hover flex items-center gap-3 p-4 md:hidden">
+        <LifeBuoy className="size-5 text-brand-600" />
+        <span className="flex-1 font-semibold">Help</span>
+        <ChevronRight className="size-4 text-zinc-400" />
+      </Link>
+
       <Section id="profiel" title="Profiel" desc="Je naam en hoe afstanden en hoogtes worden getoond.">
         <ProfileForm profile={profile} />
       </Section>
@@ -118,7 +124,13 @@ async function Settings() {
             </details>
           </div>
         </div>
-        <p className="mt-5 text-xs text-zinc-500">Later komen hier meer bronnen bij (Wahoo, Polar, Coros, …).</p>
+        <p className="mt-5 text-xs text-zinc-500">
+          Hoe vaak er gesynchroniseerd wordt, de limieten en wat je bij een fout doet:{" "}
+          <Link href="/help/garmin" className="font-medium text-brand-700 underline">
+            help over Garmin
+          </Link>
+          . Later komen hier meer bronnen bij (Wahoo, Polar, Coros, …).
+        </p>
       </Section>
 
       <Section id="account" title="Account">

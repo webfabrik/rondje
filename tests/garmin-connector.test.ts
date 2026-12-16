@@ -4,7 +4,15 @@ import assert from "node:assert/strict";
 import { Encoder, Profile } from "@garmin/fitsdk";
 import { zipSync } from "fflate";
 import { parseFit, routeEwkt } from "../supabase/functions/_shared/fit.ts";
-import { garminConnector, extractFit } from "../supabase/functions/_shared/garmin.ts";
+import {
+  garminConnector,
+  extractFit,
+  obtainBearerToken,
+  tokenExpiry,
+  classifyStatus,
+  GarminError,
+  type TokenStore,
+} from "../supabase/functions/_shared/garmin.ts";
 
 // Testberichten zijn losse objecten; de SDK-types zijn strenger dan nodig.
 const m = (o: object) => o as never;
@@ -97,4 +105,116 @@ test("connector haalt alleen nieuwe activiteiten op", async () => {
   assert.equal(r.activities[0].name, "Ochtendloop");
   assert.equal(r.nextCursor.lastStart, "2026-12-15T07:00:00.000Z");
   assert.ok(!calls.includes("/download-service/files/activity/0"));
+});
+
+// ---------- Token en fouten ----------
+
+/** Nep-JWT met een `exp` (seconden sinds epoch). */
+const fakeJwt = (exp: number) =>
+  ["e30", Buffer.from(JSON.stringify({ exp })).toString("base64url"), "sig"].join(".");
+
+function memoryStore(initial?: { token: string; expiresAt: Date }) {
+  let value = initial ?? null;
+  const store: TokenStore & { value: () => typeof value } = {
+    get: async () => value,
+    save: async (token, expiresAt) => {
+      value = { token, expiresAt };
+    },
+    clear: async () => {
+      value = null;
+    },
+    value: () => value,
+  };
+  return store;
+}
+
+test("classifyStatus deelt Garmin-statussen in", () => {
+  assert.equal(classifyStatus(401), "auth");
+  assert.equal(classifyStatus(403), "auth");
+  assert.equal(classifyStatus(429), "rate_limit");
+  assert.equal(classifyStatus(500), "garmin_down");
+  assert.equal(classifyStatus(503), "garmin_down");
+  assert.equal(classifyStatus(404), "other");
+});
+
+test("tokenExpiry leest exp uit het token", () => {
+  assert.equal(tokenExpiry(fakeJwt(1_800_000_000))?.toISOString(), new Date(1_800_000_000_000).toISOString());
+  assert.equal(tokenExpiry("geen-jwt"), null);
+});
+
+test("token-aanvraag: bij 500 één keer opnieuw, daarna begrijpelijke fout zonder sleutel", async () => {
+  let calls = 0;
+  const fetchFn = (async () => {
+    calls++;
+    return new Response("Internal error", { status: 500 });
+  }) as unknown as typeof fetch;
+  await assert.rejects(obtainBearerToken("geheime-sleutel-123", fetchFn, { retryDelayMs: 0 }), (e: unknown) => {
+    assert.ok(e instanceof GarminError);
+    assert.equal(e.kind, "garmin_down");
+    assert.equal(e.stage, "token");
+    assert.match(e.message, /serverfout \(500\)/);
+    assert.match(e.message, /Instellingen/);
+    assert.ok(!e.detail.includes("geheime-sleutel"));
+    return true;
+  });
+  assert.equal(calls, 2);
+});
+
+test("token-aanvraag: tweede poging na 500 mag slagen", async () => {
+  let calls = 0;
+  const fetchFn = (async () => (++calls === 1 ? new Response("", { status: 502 }) : new Response("abc.def.ghi"))) as unknown as typeof fetch;
+  assert.equal(await obtainBearerToken("k", fetchFn, { retryDelayMs: 0 }), "abc.def.ghi");
+});
+
+test("token-aanvraag: 401 is een sleutelprobleem en wordt niet herhaald", async () => {
+  let calls = 0;
+  const fetchFn = (async () => {
+    calls++;
+    return new Response("", { status: 401 });
+  }) as unknown as typeof fetch;
+  await assert.rejects(obtainBearerToken("k", fetchFn, { retryDelayMs: 0 }), (e: unknown) => e instanceof GarminError && e.kind === "auth");
+  assert.equal(calls, 1);
+});
+
+function listFetch(validTokens: string[], issue: () => string, log: string[]) {
+  return (async (input: string | URL, init?: RequestInit) => {
+    const url = new URL(String(input));
+    log.push(url.pathname.includes("/token") ? "token" : "data");
+    if (url.pathname.includes("/token")) return new Response(issue());
+    const auth = new Headers(init?.headers).get("Authorization")!.replace("Bearer ", "");
+    if (!validTokens.includes(auth)) return new Response("", { status: 401 });
+    return Response.json([]);
+  }) as typeof fetch;
+}
+
+test("connector hergebruikt een bewaard token dat nog lang geldig is", async () => {
+  const now = new Date("2026-12-16T12:00:00Z");
+  const cached = fakeJwt(now.getTime() / 1000 + 6 * 3600);
+  const log: string[] = [];
+  const store = memoryStore({ token: cached, expiresAt: new Date(now.getTime() + 6 * 3600_000) });
+  const c = garminConnector({ isKnown: async () => new Set(), fetchFn: listFetch([cached], () => "x", log), now: () => now, tokenStore: store });
+  await c.fetchNew("k", {});
+  assert.deepEqual(log, ["data"]);
+});
+
+test("connector vraagt nieuw token als het bewaarde bijna verloopt, en bewaart het", async () => {
+  const now = new Date("2026-12-16T12:00:00Z");
+  const fresh = fakeJwt(now.getTime() / 1000 + 24 * 3600);
+  const log: string[] = [];
+  const store = memoryStore({ token: "oud", expiresAt: new Date(now.getTime() + 10 * 60_000) });
+  const c = garminConnector({ isKnown: async () => new Set(), fetchFn: listFetch([fresh], () => fresh, log), now: () => now, tokenStore: store });
+  await c.fetchNew("k", {});
+  assert.deepEqual(log, ["token", "data"]);
+  assert.equal(store.value()?.token, fresh);
+});
+
+test("connector vernieuwt token als het bewaarde onverwacht geweigerd wordt", async () => {
+  const now = new Date("2026-12-16T12:00:00Z");
+  const fresh = fakeJwt(now.getTime() / 1000 + 24 * 3600);
+  const log: string[] = [];
+  const store = memoryStore({ token: "ingetrokken", expiresAt: new Date(now.getTime() + 6 * 3600_000) });
+  const c = garminConnector({ isKnown: async () => new Set(), fetchFn: listFetch([fresh], () => fresh, log), now: () => now, tokenStore: store });
+  await c.fetchNew("k", {});
+  assert.deepEqual(log, ["data", "token", "data"]);
+  assert.equal(store.value()?.token, fresh);
 });
