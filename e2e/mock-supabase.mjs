@@ -116,6 +116,23 @@ function whoami(req) {
   }
 }
 
+/** Garmin-koppeling van LIST_USER met een lopende backfill, zodat Instellingen die tak server-side rendert. */
+const GARMIN_CONNECTION = {
+  id: "00000000-0000-4000-8000-0000000000c1",
+  provider_id: "garmin",
+  status: "active",
+  last_synced_at: "2026-12-16T20:17:00Z",
+  last_error: null,
+  error_kind: null,
+  error_count: 0,
+  created_at: "2026-12-16T12:00:00Z",
+  backfill_status: "running",
+  backfill_before: "2025-03-01T00:00:00Z",
+  backfill_count: 42,
+  backfill_started_at: "2026-12-16T21:00:00Z",
+  backfill_finished_at: null,
+};
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const path = url.pathname;
@@ -176,6 +193,17 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, rows);
   }
 
+  // --- Beheer: voortgang volledige Garmin-geschiedenis ---
+  if (path === "/rest/v1/rpc/admin_garmin_backfill") {
+    await readBody(req);
+    const me = whoami(req);
+    if (me?.profile.role !== "admin") return send(res, 403, { code: "42501", message: "alleen admins" });
+    const lijst = USERS[LIST_USER.email];
+    return send(res, 200, [
+      { user_id: lijst.user.id, first_activity_at: ACTIVITIES.at(-1).start_time, backfill_status: "running", backfill_before: "2025-03-01T00:00:00Z", backfill_count: 42 },
+    ]);
+  }
+
   // --- REST (PostgREST) ---
   if (path.startsWith("/rest/v1/")) {
     const table = path.slice("/rest/v1/".length);
@@ -191,7 +219,9 @@ const server = http.createServer(async (req, res) => {
         ? me ? [me.profile] : []
         : table === "activities" && me === USERS[LIST_USER.email] && listQuery
           ? ACTIVITIES
-          : [];
+          : table === "connections" && me === USERS[LIST_USER.email]
+            ? [GARMIN_CONNECTION]
+            : [];
     if (wantsObject) return rows.length === 1 ? send(res, 200, rows[0]) : send(res, 406, { code: "PGRST116", message: "no rows" });
     return send(res, 200, rows, { "content-range": `0-${Math.max(rows.length - 1, 0)}/${rows.length}` });
   }

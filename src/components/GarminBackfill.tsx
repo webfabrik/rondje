@@ -3,29 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { History } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { requestGarminBackfill, runGarminBackfillNow, type BackfillStatus } from "@/lib/api";
-import { monthYear } from "@/lib/format";
-
-export interface BackfillInfo {
-  status: BackfillStatus;
-  before: string | null;
-  count: number;
-}
-
-/** Tekst over de voortgang van "volledige geschiedenis importeren". */
-export function backfillText(b: BackfillInfo): string {
-  const n = `${b.count} ${b.count === 1 ? "activiteit" : "activiteiten"}`;
-  switch (b.status) {
-    case "running":
-      return `Bezig: ${n} toegevoegd${b.before ? `, nu bij ${monthYear(b.before)}` : ""}. Gaat vanzelf verder, ongeveer 15 per 10 minuten.`;
-    case "done":
-      return `Klaar: ${n} toegevoegd. Alles wat Garmin heeft staat nu in Rondje.`;
-    case "paused":
-      return `Gestopt na ${n}, omdat Garmin je sleutel niet accepteerde. Plak een nieuwe sleutel en start opnieuw.`;
-    default:
-      return "Eerst worden alleen de laatste 90 dagen opgehaald. Hiermee haal je ook alles daarvoor binnen.";
-  }
-}
+import { requestGarminBackfill, runGarminBackfillNow } from "@/lib/api";
+import type { BackfillInfo } from "@/lib/backfill";
 
 /**
  * Knop "Volledige geschiedenis importeren". Zonder userId voor jezelf (draait de eerste batch meteen);

@@ -38,3 +38,11 @@ test.describe("beheer", () => {
     await expect(melding).toBeHidden();
   });
 });
+
+// Regressie (PR 25): de backfill-regel per gebruiker crashte de pagina server-side.
+test("beheer toont de voortgang van de volledige Garmin-geschiedenis", async ({ page }) => {
+  await login(page);
+  await page.goto("/beheer");
+  const row = page.getByRole("listitem").filter({ hasText: "lijst@rondje.local" });
+  await expect(row.getByText(/Bezig: 42 activiteiten toegevoegd/)).toBeVisible();
+});
