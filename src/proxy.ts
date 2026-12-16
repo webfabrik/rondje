@@ -31,6 +31,10 @@ export async function proxy(request: NextRequest) {
   if (!data?.claims && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "";
+    // Na inloggen terug naar waar je heen wilde (alleen bij gewone paginabezoeken).
+    const target = request.nextUrl.pathname + request.nextUrl.search;
+    if (target !== "/" && request.method === "GET") url.searchParams.set("next", target);
     return NextResponse.redirect(url);
   }
   return response;

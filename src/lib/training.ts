@@ -91,6 +91,45 @@ function peakLong(sport: PlanSport, goal: number): number {
   return Math.min(goal * 0.75, 32_000);
 }
 
+/** Startwaarde van de lange training: je huidige langste (met geschiedenis) of een standaardwaarde. */
+function startLong(sport: PlanSport, goal: number, current: Fitness | null | undefined): number {
+  const peak = peakLong(sport, goal);
+  const defaultStart = Math.min(peak * 0.6, sport === "run" ? Math.max(goal * 0.5, 5_000) : goal * 0.5);
+  return current && current.count >= 3 && current.longestM > 0 ? Math.min(current.longestM, peak * 0.9) : defaultStart;
+}
+
+/** Minimaal aantal weken voorbereiding per doelafstand, ook als je vorm al goed is. */
+function minWeeks(sport: PlanSport, goal: number): number {
+  if (sport === "ride") return goal <= 100_000 ? 8 : 10;
+  if (goal <= 5_000) return 6;
+  if (goal <= 10_000) return 8;
+  if (goal <= 21_100) return 10;
+  return 14;
+}
+
+export interface SuggestDateInput {
+  sport: PlanSport;
+  goalDistanceM: number;
+  startDate: string; // YYYY-MM-DD
+  current?: Fitness | null;
+}
+
+/**
+ * Richtdatum als er geen doeldatum is opgegeven: zoveel weken als nodig om met ~10% per week
+ * (en elke 4e week wat lichter) van je huidige langste training naar de piek te komen, plus
+ * twee weken afbouwen. Valt op een zondag, minimaal een paar weken en hoogstens 30 weken.
+ */
+export function suggestGoalDate(input: SuggestDateInput): string {
+  const { sport, goalDistanceM: goal, startDate } = input;
+  if (!(goal > 0)) throw new Error("Doelafstand ontbreekt");
+  const peak = peakLong(sport, goal);
+  const base = Math.max(startLong(sport, goal, input.current), peak * 0.5);
+  const growth = peak > base ? Math.ceil(Math.log(peak / base) / Math.log(1.1)) : 0;
+  const withLight = Math.ceil((growth * 4) / 3); // elke 4e week lichter
+  const weeks = Math.min(30, Math.max(minWeeks(sport, goal), withLight + 2));
+  return addDays(weekStart(startDate), (weeks - 1) * 7 + 6);
+}
+
 /**
  * Eenvoudige opbouw naar een doel: elke week een lange training die oploopt,
  * elke 4e week wat lichter, de laatste twee weken afbouwen en op de doeldag
@@ -105,10 +144,8 @@ export function generatePlan(input: GenerateInput): NewWorkout[] {
   const firstWeek = weekStart(startDate);
   const weeks = Math.min(30, Math.floor(daysBetween(firstWeek, weekStart(goalDate)) / 7) + 1);
   const peak = peakLong(sport, goal);
-  const defaultStart = Math.min(peak * 0.6, sport === "run" ? Math.max(goal * 0.5, 5_000) : goal * 0.5);
   // Met geschiedenis: begin bij je huidige langste training (niet boven 90% van de piek).
-  const cur = input.current;
-  const start = cur && cur.count >= 3 && cur.longestM > 0 ? Math.min(cur.longestM, peak * 0.9) : defaultStart;
+  const start = startLong(sport, goal, input.current);
   const buildWeeks = Math.max(1, weeks - 2); // laatste twee weken: afbouwen
 
   const out: NewWorkout[] = [];

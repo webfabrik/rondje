@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generatePlan, matchWorkouts, weekStart, localDate } from "../src/lib/training.ts";
+import { generatePlan, matchWorkouts, weekStart, localDate, suggestGoalDate, daysBetween } from "../src/lib/training.ts";
 
 test("weekStart geeft maandag", () => {
   assert.equal(weekStart("2026-12-16"), "2026-12-14"); // woensdag -> maandag
@@ -115,4 +115,28 @@ test("suggestRoute kiest een route van dezelfde sport binnen 15%", async () => {
   assert.equal(suggestRoute(routes, "run", 10_000)?.id, "r1");
   assert.equal(suggestRoute(routes, "run", 13_000), null);
   assert.equal(suggestRoute(routes, "ride", 11_000)?.id, "r2");
+});
+
+test("richtdatum zonder doeldatum: zondag, langer bij grotere afstand, korter met goede vorm", () => {
+  const start = "2026-12-16";
+  const fiveK = suggestGoalDate({ sport: "run", goalDistanceM: 5_000, startDate: start });
+  const marathon = suggestGoalDate({ sport: "run", goalDistanceM: 42_200, startDate: start });
+  assert.equal(new Date(`${fiveK}T00:00:00Z`).getUTCDay(), 0);
+  assert.ok(daysBetween(start, fiveK) >= 5 * 7);
+  assert.ok(daysBetween(start, marathon) > daysBetween(start, fiveK));
+  assert.ok(daysBetween(start, marathon) <= 30 * 7);
+
+  const fit = { weeklyDistanceM: 40_000, longestM: 18_000, sessionsPerWeek: 4, count: 16 };
+  const unfit = { weeklyDistanceM: 8_000, longestM: 4_000, sessionsPerWeek: 2, count: 6 };
+  const half = (current: typeof fit) => suggestGoalDate({ sport: "run", goalDistanceM: 21_100, startDate: start, current });
+  assert.ok(daysBetween(start, half(fit)) < daysBetween(start, half(unfit)));
+});
+
+test("met de richtdatum ontstaat een gevuld schema dat eindigt met het doel", () => {
+  const startDate = "2026-12-16";
+  const goalDate = suggestGoalDate({ sport: "ride", goalDistanceM: 150_000, startDate });
+  const plan = generatePlan({ sport: "ride", goalDistanceM: 150_000, startDate, goalDate, sessionsPerWeek: 3 });
+  assert.ok(plan.length > 10);
+  assert.equal(plan.at(-1)?.kind, "race");
+  assert.equal(plan.at(-1)?.date, goalDate);
 });
