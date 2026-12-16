@@ -124,6 +124,8 @@ export interface RouteItem {
 
 export interface RouteDetail extends RouteItem {
   elevation_m: (number | null)[] | null;
+  /** Gegevens van de routebouwer (punten, stukken, ondergrond), zie route-editor.ts. */
+  waypoints: unknown;
   geojson: { type: "LineString"; coordinates: [number, number][] };
 }
 
@@ -138,7 +140,7 @@ export async function listRoutes(db: SupabaseClient) {
 export async function getRoute(db: SupabaseClient, id: string) {
   const { data, error } = await db
     .from("routes_geojson")
-    .select(`${ROUTE_COLS}, elevation_m, geojson`)
+    .select(`${ROUTE_COLS}, elevation_m, waypoints, geojson`)
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;

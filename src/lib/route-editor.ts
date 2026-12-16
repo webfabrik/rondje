@@ -125,6 +125,28 @@ export function backToStart(s: EditorState, mode: LegMode): EditorState {
   return addPoint(s, s.points[0], mode);
 }
 
+/** Stuk `leg` (naar punt leg+1) handmatig (rechte lijn) of langs wegen. */
+export function setLegMode(s: EditorState, leg: number, mode: LegMode): EditorState {
+  if (leg < 0 || leg >= s.modes.length || s.modes[leg] === mode) return s;
+  return {
+    points: s.points,
+    modes: s.modes.map((m, j) => (j === leg ? mode : m)),
+    legs: s.legs.map((l, j) => (j === leg ? null : l)),
+  };
+}
+
+/** Route laten eindigen bij punt i (latere punten vervallen). */
+export function endAt(s: EditorState, i: number): EditorState {
+  if (i >= s.points.length - 1) return s;
+  return { points: s.points.slice(0, i + 1), modes: s.modes.slice(0, i), legs: s.legs.slice(0, i) };
+}
+
+/** Route laten beginnen bij punt i (eerdere punten vervallen). */
+export function startAt(s: EditorState, i: number): EditorState {
+  if (i <= 0) return s;
+  return { points: s.points.slice(i), modes: s.modes.slice(i), legs: s.legs.slice(i) };
+}
+
 export function setAllModes(s: EditorState, mode: LegMode): EditorState {
   return {
     points: s.points,

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   EMPTY_STATE, LegCache, addPoint, backToStart, breakdown, brouterLegRouter, classifySurface, classifyWay,
-  commit, fillFromCache, fromSaved, generateLoop, gradients, insertPoint, mergeLegs, movePoint, nearestDistance,
+  commit, endAt, fillFromCache, setLegMode, startAt, fromSaved, generateLoop, gradients, insertPoint, mergeLegs, movePoint, nearestDistance,
   newHistory, outAndBack, parseBrouterLeg, parseGpx, pointAt, redo, removePoint, reverseRoute, simplify,
   splitTrack, straightLeg, toSaved, undo, type EditorState, type Leg, type LegRouter,
 } from "../src/lib/route-editor.ts";
@@ -202,4 +202,13 @@ test("straightLeg heeft geen hoogte en onbekende ondergrond", () => {
   const l: Leg = straightLeg(A, B);
   assert.equal(l.surface[1], "onbekend");
   assert.ok(l.distance_m > 600 && l.distance_m < 700);
+});
+
+test("eindig hier, begin hier en handmatig stuk", () => {
+  const s: EditorState = { points: [A, B, C, D], modes: ["route", "route", "route"], legs: [straightLeg(A, B), null, null] };
+  assert.deepEqual(endAt(s, 1).points, [A, B]);
+  assert.deepEqual(startAt(s, 2).points, [C, D]);
+  const m = setLegMode(s, 0, "straight");
+  assert.deepEqual(m.modes, ["straight", "route", "route"]);
+  assert.equal(m.legs[0], null);
 });
