@@ -53,7 +53,9 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
   `src/lib/stats.ts` (splits, zones, beste prestaties), `format.ts`, `gpx.ts`, `routing.ts`, `training.ts`,
   `insights.ts` (highlights, totalen, vorm/trainingsbelasting, reeksen, mijlpalen).
   `src/lib/activity-view.ts` zet streams server-side om naar wat de activiteitpagina toont.
-- Server Components halen data op binnen `<Suspense>` (vereist door `cacheComponents`). Client Components
+- Server Components halen data op binnen `<Suspense>` (vereist door `cacheComponents`). `createClient()` in
+  `src/lib/supabase/server.ts` roept `await io()` aan: daarna mag je `Date.now()`/`new Date()` gebruiken. Lees de tijd
+  in een Server Component dus pas ná `createClient()` (of zelf na `await io()`), anders crasht de App Shell-prefetch. Client Components
   alleen waar interactie nodig is. `usePathname` en andere request-data ook binnen `<Suspense>`.
 
 ## Datamodel (`supabase/migrations`)
