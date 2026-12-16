@@ -57,3 +57,19 @@ test("inzichten laden, ook zonder activiteiten", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Inzichten", level: 1 })).toBeVisible();
   await expect(page.getByText("Nog geen inzichten")).toBeVisible();
 });
+
+// Regressie: de help stond buiten de app-schil, waardoor menu en opmaak wegvielen.
+test("help staat in de app met menu en opmaak", async ({ page, isMobile }) => {
+  await login(page);
+  await page.goto("/help");
+  await expect(page.getByRole("heading", { name: "Help", level: 1 })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: isMobile ? "Tabbalk" : "Hoofdmenu" })).toBeVisible();
+  await page.getByRole("link", { name: /Garmin/ }).first().click();
+  await expect(page).toHaveURL(/\/help\/garmin/);
+  await expect(page.getByRole("navigation", { name: isMobile ? "Tabbalk" : "Hoofdmenu" })).toBeVisible();
+  const padding = await page.locator("article.help-prose").evaluate((el) => {
+    const main = el.closest("main")!;
+    return parseFloat(getComputedStyle(main).paddingLeft);
+  });
+  expect(padding).toBeGreaterThan(0);
+});
