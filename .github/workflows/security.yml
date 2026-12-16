@@ -41,13 +41,13 @@ jobs:
     # Werkt pas als de dependency graph aanstaat (Settings > Advanced Security).
     # Tot die tijd niet blokkerend; npm audit in ci.yml dekt hetzelfde risico.
     # Zet continue-on-error weer uit zodra de dependency graph aan is.
-    continue-on-error: true
     permissions:
       contents: read
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/dependency-review-action@v4
+        continue-on-error: true
         with:
           fail-on-severity: high
           comment-summary-in-pr: on-failure
