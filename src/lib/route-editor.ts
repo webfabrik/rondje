@@ -411,10 +411,11 @@ export function gradients(dist: number[], ele: (number | null)[], window = 100):
   const out: (number | null)[] = new Array(dist.length).fill(null);
   let lo = 0;
   for (let j = 0; j < dist.length; j++) {
-    while (lo < j && dist[j] - dist[lo] > window) lo++;
+    // Begin van het venster: zo dichtbij mogelijk, maar minstens `window` meter terug.
+    while (lo < j - 1 && dist[j] - dist[lo + 1] >= window) lo++;
     let a = lo;
     while (a < j && ele[a] == null) a++;
-    if (ele[j] == null || ele[a] == null || dist[j] - dist[a] < 20) {
+    if (j === 0 || ele[j] == null || ele[a] == null || a === j || dist[j] - dist[a] < 10) {
       out[j] = j > 0 ? out[j - 1] : null;
       continue;
     }
