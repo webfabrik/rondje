@@ -11,6 +11,8 @@ import {
   tokenExpiry,
   classifyStatus,
   GarminError,
+  garminBackfill,
+  summaryStart,
   type TokenStore,
 } from "../supabase/functions/_shared/garmin.ts";
 
@@ -217,4 +219,70 @@ test("connector vernieuwt token als het bewaarde onverwacht geweigerd wordt", as
   await c.fetchNew("k", {});
   assert.deepEqual(log, ["data", "token", "data"]);
   assert.equal(store.value()?.token, fresh);
+});
+
+// ---------- Backfill (volledige geschiedenis) ----------
+
+/** Nep-Garmin met `n` activiteiten, één per dag terug vanaf 2026-09-20, nieuwste eerst (zoals Garmin). */
+function historyFetch(n: number, log: { lists: URLSearchParams[]; downloads: string[] }) {
+  const all = Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(2026, 8, 20 - i, 7));
+    return { activityId: 1000 + i, startTimeGMT: d.toISOString().slice(0, 19).replace("T", " "), activityType: { typeKey: "running" } };
+  });
+  return (async (input: string | URL) => {
+    const url = new URL(String(input));
+    if (url.pathname.includes("/token")) return new Response("abc.def.ghi");
+    if (url.pathname.endsWith("/search/activities")) {
+      log.lists.push(url.searchParams);
+      const end = url.searchParams.get("endDate")!;
+      const start = Number(url.searchParams.get("start"));
+      const limit = Number(url.searchParams.get("limit"));
+      const rows = all.filter((a) => a.startTimeGMT.slice(0, 10) <= end);
+      return Response.json(rows.slice(start, start + limit));
+    }
+    const id = url.pathname.split("/").pop()!;
+    log.downloads.push(id);
+    const a = all.find((x) => String(x.activityId) === id)!;
+    return new Response(zipSync({ [`${id}_ACTIVITY.fit`]: makeFit(summaryStart(a as never)!) }));
+  }) as typeof fetch;
+}
+
+test("summaryStart leest Garmins starttijd als UTC", () => {
+  assert.equal(summaryStart({ activityId: 1, startTimeGMT: "2026-12-14 07:00:00" })?.toISOString(), "2026-12-14T07:00:00.000Z");
+  assert.equal(summaryStart({ activityId: 1 }), null);
+});
+
+test("backfill haalt oudere activiteiten in batches op, zonder .FIT te bewaren", async () => {
+  const log = { lists: [] as URLSearchParams[], downloads: [] as string[] };
+  const fetchFn = historyFetch(40, log);
+  const known = new Set<string>(["1000"]); // nieuwste is al binnen
+  const isKnown = async (ids: string[]) => new Set(ids.filter((id) => known.has(id)));
+  let before = new Date("2026-09-20T07:00:00Z");
+  let total = 0;
+  let done = false;
+  let runs = 0;
+  while (!done && runs < 10) {
+    const r = await garminBackfill("k", before, { isKnown, fetchFn }, 15);
+    for (const a of r.activities) {
+      assert.equal(a.rawFile, undefined);
+      assert.ok(a.startTime <= before);
+      known.add(a.sourceId);
+    }
+    assert.ok(r.before <= before);
+    total += r.activities.length;
+    before = r.before;
+    done = r.done;
+    runs++;
+  }
+  assert.equal(total, 39);
+  assert.equal(runs, 3);
+  assert.equal(new Set(log.downloads).size, log.downloads.length, "niets dubbel gedownload");
+  assert.equal(before.toISOString(), "2026-08-12T07:00:00.000Z");
+});
+
+test("backfill zonder oudere activiteiten is meteen klaar", async () => {
+  const log = { lists: [] as URLSearchParams[], downloads: [] as string[] };
+  const r = await garminBackfill("k", new Date("2020-01-01T00:00:00Z"), { isKnown: async () => new Set(), fetchFn: historyFetch(5, log) });
+  assert.equal(r.activities.length, 0);
+  assert.equal(r.done, true);
 });

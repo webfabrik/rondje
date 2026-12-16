@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getConnections, highestHeartRate } from "@/lib/api";
 import { displayName, getMyProfile } from "@/lib/profile-api";
 import { GarminKeyForm } from "@/components/GarminKeyForm";
+import { GarminBackfillButton, backfillText } from "@/components/GarminBackfill";
 import { HeartRateForm, PasswordForm, ProfileForm } from "@/components/settings/ProfileForm";
 import { SignOutButton } from "@/components/nav/SignOutButton";
 import { Loading, PageHeader } from "@/components/ui/PageHeader";
@@ -85,6 +86,17 @@ async function Settings() {
                     : "Wordt binnen het uur voor het eerst opgehaald."
                 : "Koppel met je persoonlijke Garmin API-sleutel."}
             </p>
+            {garmin && (
+              <div className="mt-4 rounded-xl border border-zinc-200/70 bg-zinc-50/60 p-4">
+                <div className="text-sm font-semibold">Volledige geschiedenis</div>
+                <p className="mt-0.5 mb-3 text-sm text-zinc-600">
+                  {backfillText({ status: garmin.backfill_status, before: garmin.backfill_before, count: garmin.backfill_count })}
+                </p>
+                <GarminBackfillButton
+                  info={{ status: garmin.backfill_status, before: garmin.backfill_before, count: garmin.backfill_count }}
+                />
+              </div>
+            )}
             <details className="mt-3 text-sm" open={!garmin}>
               <summary className="cursor-pointer font-medium text-brand-700">
                 {garmin ? "Sleutel vervangen of koppeling verwijderen" : "Zo koppel je Garmin"}

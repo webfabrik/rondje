@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Activity, AlertTriangle, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { adminListUsers, displayName, getMyProfile } from "@/lib/profile-api";
-import { dateTime, relativeDay } from "@/lib/format";
+import { adminGarminBackfill, adminListUsers, displayName, getMyProfile } from "@/lib/profile-api";
+import { dateTime, monthYear, relativeDay } from "@/lib/format";
+import { GarminBackfillButton, backfillText } from "@/components/GarminBackfill";
 import { InviteForm, UserActions } from "@/components/admin/AdminControls";
 import { Loading, PageHeader } from "@/components/ui/PageHeader";
 
@@ -25,7 +26,8 @@ async function Admin() {
   const db = await createClient();
   const me = await getMyProfile(db);
   if (me?.role !== "admin") redirect("/");
-  const users = await adminListUsers(db);
+  const [users, backfills] = await Promise.all([adminListUsers(db), adminGarminBackfill(db)]);
+  const backfillOf = new Map(backfills.map((b) => [b.user_id, b]));
   const activities = users.reduce((n, u) => n + Number(u.activity_count), 0);
   const problems = users.filter((u) => u.garmin_status === "error" || u.garmin_last_error).length;
 
@@ -83,6 +85,9 @@ async function Admin() {
                       )}
                       {u.last_sign_in_at && ` · ingelogd ${relativeDay(u.last_sign_in_at).toLowerCase()}`}
                     </div>
+                    {u.garmin_status && backfillOf.get(u.id) && (
+                      <BackfillRow b={backfillOf.get(u.id)!} userId={u.id} />
+                    )}
                   </div>
                 </div>
                 {u.id !== me.id && <UserActions user={{ id: u.id, name: displayName(u), role: u.role, blocked, pending }} />}
@@ -103,6 +108,20 @@ function Tile({ icon, label, value, warn = false }: { icon: React.ReactNode; lab
         <div className="text-xl leading-tight font-bold tabular-nums">{value.toLocaleString("nl-NL")}</div>
         <div className="text-xs text-zinc-500">{label}</div>
       </div>
+    </div>
+  );
+}
+
+/** Volledige geschiedenis per gebruiker: tot wanneer staat het erin, en knop om te importeren. */
+function BackfillRow({ b, userId }: { b: NonNullable<Awaited<ReturnType<typeof adminGarminBackfill>>[number]>; userId: string }) {
+  const info = { status: b.backfill_status, before: b.backfill_before, count: b.backfill_count };
+  return (
+    <div className="mt-2 flex flex-col gap-2 text-xs text-zinc-500 sm:flex-row sm:items-center">
+      <span className="min-w-0 flex-1">
+        {b.first_activity_at ? `Activiteiten vanaf ${monthYear(b.first_activity_at)}. ` : ""}
+        {b.backfill_status === "idle" ? "Volledige geschiedenis nog niet geïmporteerd." : backfillText(info)}
+      </span>
+      <GarminBackfillButton info={info} userId={userId} small />
     </div>
   );
 }

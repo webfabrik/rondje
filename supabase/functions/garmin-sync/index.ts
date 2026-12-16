@@ -2,11 +2,12 @@
  * garmin-sync: haalt nieuwe Garmin-activiteiten op en slaat ze op.
  * - Elk uur via pg_cron (header x-cron-secret): alle actieve Garmin-koppelingen.
  * - Handmatig vanaf de website/app (Authorization: Bearer <gebruikers-JWT>): alleen eigen koppeling.
- * Beide aanroepen sturen `x-region: us-east-1`: vanaf Europese regio's geeft Garmins token-endpoint een 500.
+ * - Body {"mode":"backfill"}: volgende batch van de volledige geschiedenis (cron elke 10 min, of de knop).
+ * Alle aanroepen sturen `x-region: us-east-1`: vanaf Europese regio's geeft Garmins token-endpoint een 500.
  */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { garminConnector, GarminError, type TokenStore } from "../_shared/garmin.ts";
+import { garminBackfill, garminConnector, GarminError, type TokenStore } from "../_shared/garmin.ts";
 import { knownSourceIds, saveActivity } from "../_shared/store.ts";
 
 const cors = {
@@ -22,6 +23,69 @@ interface ConnectionRow {
   user_id: string;
   sync_cursor: Record<string, unknown>;
   error_count: number | null;
+  backfill_before: string | null;
+  backfill_count: number | null;
+}
+
+/** Tempo van de backfill: rustig, om binnen Garmins limieten te blijven. */
+const BACKFILL_PAUSE_MIN = 9;
+const BACKFILL_PAUSE_AFTER_RATE_LIMIT_MIN = 60;
+const BACKFILL_PAUSE_AFTER_ERROR_MIN = 30;
+const minutesFromNow = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
+
+/** Eén backfill-batch: oudere activiteiten ophalen en de voortgang bijwerken. */
+async function backfillConnection(db: SupabaseClient, conn: ConnectionRow) {
+  const { data: run } = await db.from("sync_runs").insert({ connection_id: conn.id }).select("id").single();
+  try {
+    const { data: secret, error: se } = await db.rpc("get_connection_secret", { p_connection: conn.id });
+    if (se) throw se;
+    if (!secret) throw new Error("Geen sleutel opgeslagen");
+    const before = conn.backfill_before ? new Date(conn.backfill_before) : new Date();
+    const result = await garminBackfill(secret as string, before, {
+      isKnown: (ids) => knownSourceIds(db, conn.user_id, "garmin", ids),
+      tokenStore: vaultTokenStore(db, conn.id),
+    });
+    for (const a of result.activities) {
+      await saveActivity(db, { userId: conn.user_id, connectionId: conn.id, providerId: "garmin" }, a);
+    }
+    await db
+      .from("connections")
+      .update({
+        backfill_before: result.before.toISOString(),
+        backfill_count: (conn.backfill_count ?? 0) + result.activities.length,
+        backfill_status: result.done ? "done" : "running",
+        backfill_finished_at: result.done ? new Date().toISOString() : null,
+        backfill_next_at: minutesFromNow(BACKFILL_PAUSE_MIN),
+      })
+      .eq("id", conn.id);
+    await db
+      .from("sync_runs")
+      .update({ finished_at: new Date().toISOString(), status: "ok", activities_added: result.activities.length })
+      .eq("id", run?.id);
+    return { connection: conn.id, backfill: true, added: result.activities.length, done: result.done };
+  } catch (e) {
+    const garmin = e instanceof GarminError ? e : null;
+    const kind = garmin?.kind ?? "other";
+    const detail = garmin?.detail ?? (e instanceof Error ? e.message : String(e));
+    console.error(`garmin-backfill ${conn.id}: ${kind} ${detail}`);
+    await db
+      .from("connections")
+      .update(
+        kind === "auth"
+          ? { backfill_status: "paused" }
+          : {
+              backfill_next_at: minutesFromNow(
+                kind === "rate_limit" ? BACKFILL_PAUSE_AFTER_RATE_LIMIT_MIN : BACKFILL_PAUSE_AFTER_ERROR_MIN,
+              ),
+            },
+      )
+      .eq("id", conn.id);
+    await db
+      .from("sync_runs")
+      .update({ finished_at: new Date().toISOString(), status: "error", error: `Volledige geschiedenis: ${garmin?.message ?? "fout"} [${detail}]` })
+      .eq("id", run?.id);
+    return { connection: conn.id, backfill: true, error: garmin?.message ?? "Er ging iets mis bij het importeren." };
+  }
 }
 
 /** Bearer-token per koppeling in Vault, zodat we niet elk uur een nieuw token aanvragen. */
@@ -129,9 +193,29 @@ Deno.serve(async (req) => {
     userId = data.user.id;
   }
 
+  const mode = ((await req.json().catch(() => ({}))) as { mode?: string }).mode;
+  const cols = "id, user_id, sync_cursor, error_count, backfill_before, backfill_count";
+
+  if (mode === "backfill") {
+    let bq = db
+      .from("connections")
+      .select(cols)
+      .eq("provider_id", "garmin")
+      .eq("backfill_status", "running")
+      .eq("status", "active")
+      .not("secret_id", "is", null);
+    // Cron: alleen wie aan de beurt is. Knop: eigen koppeling meteen.
+    bq = userId ? bq.eq("user_id", userId) : bq.or(`backfill_next_at.is.null,backfill_next_at.lte.${new Date().toISOString()}`);
+    const { data: due, error: be } = await bq;
+    if (be) return json({ error: be.message }, 500);
+    const results = [];
+    for (const c of (due ?? []) as ConnectionRow[]) results.push(await backfillConnection(db, c));
+    return json({ results });
+  }
+
   let q = db
     .from("connections")
-    .select("id, user_id, sync_cursor, error_count")
+    .select(cols)
     .eq("provider_id", "garmin")
     .not("secret_id", "is", null);
   q = userId ? q.eq("user_id", userId) : q.eq("status", "active");

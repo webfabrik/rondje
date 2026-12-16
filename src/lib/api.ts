@@ -51,6 +51,8 @@ export interface Streams {
   temperature_c: (number | null)[] | null;
 }
 
+export type BackfillStatus = "idle" | "running" | "done" | "paused";
+
 export interface Connection {
   id: string;
   provider_id: string;
@@ -61,6 +63,13 @@ export interface Connection {
   error_kind: "auth" | "rate_limit" | "garmin_down" | "other" | null;
   /** Aantal mislukte synchronisaties op rij. */
   error_count: number;
+  /** Volledige geschiedenis importeren (zie docs/help/garmin.md). */
+  backfill_status: BackfillStatus;
+  /** Alles vanaf dit moment is binnen; de backfill zoekt ouder. */
+  backfill_before: string | null;
+  backfill_count: number;
+  backfill_started_at: string | null;
+  backfill_finished_at: string | null;
   created_at: string;
 }
 
@@ -113,7 +122,9 @@ export async function highestHeartRate(db: SupabaseClient) {
 export async function getConnections(db: SupabaseClient) {
   const { data, error } = await db
     .from("connections")
-    .select("id, provider_id, status, last_synced_at, last_error, error_kind, error_count, created_at");
+    .select(
+      "id, provider_id, status, last_synced_at, last_error, error_kind, error_count, created_at, backfill_status, backfill_before, backfill_count, backfill_started_at, backfill_finished_at",
+    );
   if (error) throw error;
   return (data ?? []) as Connection[];
 }
@@ -139,6 +150,25 @@ export async function syncGarminNow(db: SupabaseClient) {
   });
   if (error) throw error;
   return data as { results: { added?: number; error?: string }[]; message?: string };
+}
+
+/**
+ * Start (of herstart) het importeren van de volledige Garmin-geschiedenis. Zonder userId voor jezelf;
+ * een admin kan het voor een ander starten. Daarna gaat het vanzelf verder in batches (cron, elke 10 min).
+ */
+export async function requestGarminBackfill(db: SupabaseClient, userId?: string) {
+  const { error } = await db.rpc("request_garmin_backfill", userId ? { p_user: userId } : {});
+  if (error) throw error;
+}
+
+/** Eerste batch van je eigen backfill meteen draaien (in plaats van wachten op de cron). */
+export async function runGarminBackfillNow(db: SupabaseClient) {
+  const { data, error } = await db.functions.invoke("garmin-sync", {
+    body: { mode: "backfill" },
+    region: FunctionRegion.UsEast1,
+  });
+  if (error) throw error;
+  return data as { results: { added?: number; done?: boolean; error?: string }[] };
 }
 
 /** Tijdelijke downloadlink voor het originele .FIT-bestand. */
