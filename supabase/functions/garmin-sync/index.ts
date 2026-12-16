@@ -2,6 +2,7 @@
  * garmin-sync: haalt nieuwe Garmin-activiteiten op en slaat ze op.
  * - Elk uur via pg_cron (header x-cron-secret): alle actieve Garmin-koppelingen.
  * - Handmatig vanaf de website/app (Authorization: Bearer <gebruikers-JWT>): alleen eigen koppeling.
+ * Beide aanroepen sturen `x-region: us-east-1`: vanaf Europese regio's geeft Garmins token-endpoint een 500.
  */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -10,7 +11,7 @@ import { knownSourceIds, saveActivity } from "../_shared/store.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (body: unknown, status = 200) =>
