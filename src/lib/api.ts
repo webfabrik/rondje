@@ -15,6 +15,15 @@ export interface ActivityListItem {
   elevation_gain_m: number | null;
   avg_heart_rate: number | null;
   provider_id: string;
+  /** Kleine SVG-lijn van de route (database-trigger), null zonder GPS. */
+  route_preview: RoutePreview | null;
+}
+
+export interface RoutePreview {
+  /** SVG-pad in een vak van w bij h (max. 100). */
+  d: string;
+  w: number;
+  h: number;
 }
 
 export interface ActivityDetail extends ActivityListItem {
@@ -56,7 +65,7 @@ export interface Connection {
 }
 
 const LIST_COLS =
-  "id, name, sport, sub_sport, start_time, distance_m, moving_time_s, elapsed_time_s, elevation_gain_m, avg_heart_rate, provider_id";
+  "id, name, sport, sub_sport, start_time, distance_m, moving_time_s, elapsed_time_s, elevation_gain_m, avg_heart_rate, provider_id, route_preview";
 
 export async function listActivities(db: SupabaseClient, opts: { limit?: number; sport?: Sport } = {}) {
   let q = db.from("activities").select(LIST_COLS).order("start_time", { ascending: false }).limit(opts.limit ?? 100);

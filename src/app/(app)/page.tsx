@@ -1,24 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Activity as ActivityIcon, Clock, Mountain, Route } from "lucide-react";
+import { Activity as ActivityIcon, ChevronRight, Clock, Mountain, Route } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getConnections, listActivities, type ActivityListItem, type Connection } from "@/lib/api";
 import { getMyProfile } from "@/lib/profile-api";
-import {
-  SPORT_LABEL,
-  dateTime,
-  distanceUnit,
-  distanceValue,
-  durationShort,
-  elevation,
-  km,
-  paceOrSpeed,
-  relativeDay,
-  timeOfDay,
-  type Units,
-} from "@/lib/format";
+import { dateTime, distanceUnit, distanceValue, durationShort, elevation, type Units } from "@/lib/format";
 import { SyncButton } from "@/components/SyncButton";
-import { SportIcon } from "@/components/ui/SportIcon";
+import { ActivityCard } from "@/components/activity/ActivityCard";
+import { highlightsFor } from "@/lib/insights-api";
+import { groupHighlights, highlightChips } from "@/lib/insights";
 import { EmptyState, Loading, PageHeader } from "@/components/ui/PageHeader";
 
 export default function Home() {
@@ -33,6 +23,7 @@ async function Activities() {
   const db = await createClient();
   const [activities, connections, profile] = await Promise.all([listActivities(db), getConnections(db), getMyProfile(db)]);
   const units = profile?.units ?? "metric";
+  const highlights = groupHighlights(await highlightsFor(db, activities.map((a) => a.id)));
   const garmin = connections.find((c) => c.provider_id === "garmin");
 
   return (
@@ -66,50 +57,11 @@ async function Activities() {
         <ul className="flex flex-col gap-2.5">
           {activities.map((a) => (
             <li key={a.id}>
-              <ActivityCard a={a} units={units} />
+              <ActivityCard a={a} units={units} chips={highlightChips(highlights.get(a.id) ?? [], units)} />
             </li>
           ))}
         </ul>
       )}
-    </div>
-  );
-}
-
-function ActivityCard({ a, units }: { a: ActivityListItem; units: Units }) {
-  const time = a.moving_time_s ?? a.elapsed_time_s;
-  const hasDistance = (a.distance_m ?? 0) > 0;
-  return (
-    <Link href={`/activiteit/${a.id}`} className="card card-hover flex items-center gap-4 p-4">
-      <SportIcon sport={a.sport} />
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold">{a.name ?? SPORT_LABEL[a.sport]}</div>
-        <div className="text-xs text-zinc-500">
-          {relativeDay(a.start_time)} om {timeOfDay(a.start_time)} · {SPORT_LABEL[a.sport]}
-        </div>
-      </div>
-      <dl className="grid shrink-0 grid-cols-2 gap-x-5 text-right sm:grid-cols-4">
-        {hasDistance && <Stat label="Afstand" value={km(a.distance_m, units)} />}
-        <Stat label="Tijd" value={durationShort(time)} />
-        {hasDistance && (
-          <Stat
-            className="hidden sm:block"
-            label={a.sport === "ride" ? "Snelheid" : "Tempo"}
-            value={paceOrSpeed(a.sport, a.distance_m, time, units)}
-          />
-        )}
-        {a.elevation_gain_m != null && a.elevation_gain_m > 0 && (
-          <Stat className="hidden sm:block" label="Stijging" value={elevation(a.elevation_gain_m, units)} />
-        )}
-      </dl>
-    </Link>
-  );
-}
-
-function Stat({ label, value, className = "" }: { label: string; value: string; className?: string }) {
-  return (
-    <div className={className}>
-      <dt className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">{label}</dt>
-      <dd className="text-sm font-semibold whitespace-nowrap tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -133,7 +85,12 @@ function WeekSummary({ activities, units }: { activities: ActivityListItem[]; un
   ];
   return (
     <section className="card p-4 md:p-5">
-      <h2 className="stat-label mb-3">Deze week</h2>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="stat-label">Deze week</h2>
+        <Link href="/inzichten" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
+          Alle inzichten <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {tiles.map(({ icon: Icon, label, value }) => (
           <div key={label} className="flex items-center gap-3">
