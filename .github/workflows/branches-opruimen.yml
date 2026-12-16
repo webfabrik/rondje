@@ -1,0 +1,47 @@
+name: Branches opruimen
+
+# Verwijdert branches waarvan de PR gemerged is, zodat de branchlijst schoon blijft.
+# Draait na elke merge naar main (en met de hand). Alleen een branch waarvan de laatste
+# commit precies die van de gemergede PR is gaat weg: staan er nieuwe commits op, dan blijft hij.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: branches-opruimen
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  opruimen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gemergede branches verwijderen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          owner="${REPO%%/*}"
+          page=1
+          while :; do
+            branches=$(gh api "repos/$REPO/branches?per_page=100&page=$page" --jq '.[] | "\(.name)\t\(.commit.sha)"')
+            [ -z "$branches" ] && break
+            while IFS=$'\t' read -r naam sha; do
+              [ "$naam" = "main" ] && continue
+              open=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$owner:$naam" --jq 'length')
+              [ "$open" != "0" ] && { echo "blijft (open PR): $naam"; continue; }
+              gemerged=$(gh api -X GET "repos/$REPO/pulls" -f state=closed -f head="$owner:$naam" -f per_page=100 \
+                --jq "[.[] | select(.merged_at != null and .head.sha == \"$sha\")] | length")
+              if [ "$gemerged" != "0" ]; then
+                gh api -X DELETE "repos/$REPO/git/refs/heads/$naam" && echo "verwijderd: $naam"
+              else
+                echo "blijft (niet gemerged of nieuwe commits): $naam"
+              fi
+            done <<< "$branches"
+            page=$((page + 1))
+          done

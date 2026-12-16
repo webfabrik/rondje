@@ -12,6 +12,7 @@ ook overgeslagen builds tellen mee). Daarom:
   - `ci.yml`: `check` (lint, unittests, `npm audit`, `next build`) en `e2e` (Playwright, desktop + mobiel).
   - `security.yml`: `gitleaks` (geheimen in de hele geschiedenis) en `dependency-review` (nieuwe kwetsbare pakketten).
   - `codeql.yml`: statische beveiligingsanalyse.
+  - `branches-opruimen.yml`: verwijdert na een merge naar `main` de gemergede branches.
   - Dependabot opent wekelijks gebundelde update-PR's.
 - **Docs-only merges bouwen niet.** `scripts/vercel-ignore-build.sh` slaat de build op `main` over
   als alleen `*.md`, `docs/`, `tests/`, migraties of CI-config veranderen. Met `[skip vercel]`
@@ -24,6 +25,10 @@ ook overgeslagen builds tellen mee). Daarom:
 - Draai vóór de push lokaal `npm run lint`, `npm test` en `npm run build`
   (en bij UI/auth: `npm run build:e2e && npm run test:e2e`).
 - Nieuwe architectuurkeuze? Schrijf een ADR in `docs/adr/` (zie de README daar).
+- **Branch weg na de merge.** Wie merget, verwijdert de branch meteen (in GitHub: "Delete branch",
+  of `gh pr merge --squash --delete-branch`). Als vangnet ruimt `branches-opruimen.yml` na elke merge
+  naar `main` alle branches op waarvan de PR gemerged is en waar geen nieuwe commits op staan.
+  Zet daarnaast in Settings → General "Automatically delete head branches" aan.
 
 ## Geheimen
 
