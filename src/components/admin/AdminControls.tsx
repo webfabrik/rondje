@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, Check, Copy, KeyRound, LockKeyhole, Mail, MessageCircle, Trash2, UserPlus } from "lucide-react";
+import { Ban, Check, Copy, KeyRound, LockKeyhole, Mail, MessageCircle, Trash2, UserPlus, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { adminAction, adminSetRole, type Role } from "@/lib/profile-api";
 import { APP_NAME } from "@/config";
@@ -34,22 +34,29 @@ function CopyButton({ value }: { value: string }) {
 }
 
 /** Link tonen met kopiëren, mailen en WhatsApp. */
-function ShareLink({ link, email, kind }: { link: string; email?: string; kind: "invite" | "login" }) {
+function ShareLink({ link, email, kind, onClose }: { link: string; email?: string; kind: "invite" | "login"; onClose?: () => void }) {
   const text =
     kind === "invite"
       ? `Je bent uitgenodigd voor ${APP_NAME}! Open deze link en druk op "Account activeren": ${link}`
       : `Hier is je link om in te loggen bij ${APP_NAME} en een nieuw wachtwoord te kiezen: ${link}`;
   return (
     <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-      <p className="mb-2 text-sm font-medium text-emerald-900">
-        {kind === "invite" ? "Uitnodiging klaar." : "Inloglink klaar."} Deel deze link; hij werkt één keer.
-      </p>
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <p className="text-sm font-medium text-emerald-900">
+          {kind === "invite" ? "Uitnodiging klaar." : "Inloglink klaar."} Deel deze link; hij werkt één keer.
+        </p>
+        {onClose && (
+          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm -mt-1 -mr-1 px-1.5" aria-label="Sluiten">
+            <X className="size-4" />
+          </button>
+        )}
+      </div>
       <p className="mb-2 text-xs text-emerald-800">
         De link opent eerst een pagina met een knop, dus een voorbeeldje in WhatsApp maakt hem niet ongeldig. Hij is
         beperkt geldig (standaard 1 uur). Lukt het niet, stel dan een tijdelijk wachtwoord in.
       </p>
       <div className="flex gap-2">
-        <input readOnly value={link} className="input font-mono text-xs" onFocus={(e) => e.target.select()} />
+        <input readOnly value={link} className="input min-w-0 font-mono text-xs" onFocus={(e) => e.target.select()} />
         <CopyButton value={link} />
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -140,8 +147,10 @@ export function UserActions({ user }: { user: { id: string; name: string; role: 
   const db = () => createClient();
 
   return (
-    <div className="flex flex-col items-stretch gap-2 md:items-end">
-      <div className="flex flex-wrap items-center gap-1.5">
+    // Op desktop "contents": knoppen staan rechts in de rij, meldingen en panelen eronder over de volle breedte.
+    // Anders drukt een brede link-melding de naam en het e-mailadres weg.
+    <div className="flex flex-col items-stretch gap-2 md:contents">
+      <div className="flex flex-wrap items-center gap-1.5 md:ml-auto">
         <select
           disabled={busy}
           value={user.role}
@@ -203,13 +212,17 @@ export function UserActions({ user }: { user: { id: string; name: string; role: 
         )}
       </div>
       {confirmDelete && !user.pending && (
-        <p className="text-xs text-red-700">Alle activiteiten, routes en plannen van {user.name} worden ook verwijderd.</p>
+        <p className="text-xs text-red-700 md:basis-full md:text-right">Alle activiteiten, routes en plannen van {user.name} worden ook verwijderd.</p>
       )}
-      {err && <p className="text-xs text-red-700">{err}</p>}
-      {link && <ShareLink link={link} kind={user.pending ? "invite" : "login"} />}
+      {err && <p className="text-xs text-red-700 md:basis-full md:text-right">{err}</p>}
+      {link && (
+        <div className="md:basis-full">
+          <ShareLink link={link} kind={user.pending ? "invite" : "login"} onClose={() => setLink(null)} />
+        </div>
+      )}
       {pw !== null && (
         <form
-          className="mt-1 w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 md:max-w-md"
+          className="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 md:basis-full"
           onSubmit={(e) => {
             e.preventDefault();
             run(async () => {

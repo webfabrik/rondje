@@ -56,7 +56,7 @@ async function Admin() {
             const pending = !u.last_sign_in_at;
             const blocked = u.banned_until != null && new Date(u.banned_until) > new Date();
             return (
-              <li key={u.id} className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:px-6">
+              <li key={u.id} className="flex flex-col gap-3 px-5 py-4 md:flex-row md:flex-wrap md:items-center md:px-6">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-zinc-100 font-semibold text-zinc-600 uppercase">
                     {displayName(u).slice(0, 1)}
