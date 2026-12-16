@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { saveEditorRoute } from "@/lib/planner-api";
 import { PLAN_PROFILES, gpxFilename, toGpx, type LngLat, type PlanProfile } from "@/lib/routing";
 import {
-  LegCache, NoRouteError, SURFACES, WAYTYPES, addPoint, backToStart, breakdown, brouterLegRouter, commit, endAt,
+  LegCache, NoRouteError, SURFACES, WAYTYPES, addPoint, backToStart, breakdown, commit, endAt,
   estimateSeconds, fillFromCache, generateLoop, gradientColor, gradients, insertPoint, legKey, maxGradient,
   mergeLegs, movePoint, nearestDistance, newHistory, outAndBack, parseGpx, pointAt, redo, removePoint,
   reverseRoute, setLegMode, simplify, splitTrack, startAt, straightLeg, toSaved, undo,
@@ -20,6 +20,7 @@ import { BASEMAPS, OVERLAYS, applyBasemap, baseStyle, isBasemap, isOverlay, type
 import { duration } from "@/lib/format";
 import { fallbackLegRouter } from "@/lib/routers/fallback";
 import { osrmLegRouter } from "@/lib/routers/osrm";
+import { valhallaLegRouter } from "@/lib/routers/valhalla";
 import { ElevationProfile } from "./ElevationProfile";
 import { Icon, type IconName } from "./icons";
 import { markerElement, styleMarker } from "./markers";
@@ -45,18 +46,19 @@ export interface EditorInitial {
 
 /**
  * Eén router + cache voor de hele sessie (ook na navigeren tussen pagina's).
- * BRouter (hoogte, ondergrond, fietssoort) krijgt 1,2 s; daarna staat er eerst een
- * snelle OSRM-lijn en vult BRouter die later aan (upgrade -> listeners hertekenen).
+ * Valhalla (FOSSGIS, ~100 ms incl. hoogte en ondergrond) is de hoofdrouter. Is die na
+ * 1,5 s niet klaar of faalt hij, dan eerst een OSRM-lijn; komt Valhalla later alsnog,
+ * dan vervangt die het stuk (upgrade -> listeners hertekenen).
  */
 let sharedCache: LegCache | null = null;
 const cacheListeners = new Set<() => void>();
 function getCache() {
   sharedCache ??= new LegCache(
     fallbackLegRouter(
-      brouterLegRouter((url, signal) => fetch(url, { signal: signal ?? AbortSignal.timeout(30000) })),
+      valhallaLegRouter(),
       osrmLegRouter(),
       {
-        afterMs: 1200,
+        afterMs: 1500,
         onUpgrade: (a, b, p, leg) => {
           sharedCache?.put(a, b, "route", p, leg);
           cacheListeners.forEach((f) => f());

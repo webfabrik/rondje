@@ -37,7 +37,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | Database, auth, opslag | Supabase project `snqpcvavqmjlayvgomkq` (eu-central-1) | Postgres + PostGIS, Auth, Storage, Vault, pg_cron |
 | Connectors | Supabase Edge Functions in `supabase/functions/` | `garmin-sync` (elk uur), gedeelde code in `_shared/` |
 | Beheeracties | Edge Function `admin-users` | Alles wat de service role nodig heeft (uitnodigen, blokkeren, verwijderen) |
-| Routeplanner | `src/app/api/route` → BRouter | Zie `src/lib/routing.ts` |
+| Routebouwer | Browser → Valhalla (valhalla1.openstreetmap.de, geen sleutel), terugval OSRM. Geen serverfunctie | Logica `src/lib/route-editor.ts`, routers `src/lib/routers/`, UI `src/components/route-editor/` |
 
 - **Geen service-role-sleutel in Vercel.** Acties die die sleutel nodig hebben lopen via een Edge Function
   die zelf controleert wie er belt (JWT → `profiles.role`).
@@ -87,11 +87,14 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
   `components/ui/SportIcon.tsx`, iconen uit `lucide-react`.
 - Navigatie op één plek: `src/components/nav/items.ts`. Desktop: vaste zijbalk links. Mobiel: kopbalk en
   maximaal 4 tabs onderin (Activiteiten, Routes, Training, Jij). Beheer staat bij Jij/Instellingen.
+- Routing: per stuk tussen twee punten (`LegRouter`), direct vanuit de browser, met `LegCache`.
+  Nieuwe router = nieuw bestand in `src/lib/routers/` dat een `LegRouter` exporteert; koppelen in
+  `getCache()` van `RouteEditor.tsx`. Geen Vercel-functies voor routing (Hobby-limieten).
 - Layout-hooks: `.rondje-fullbleed` op een wrapper = schermvullende pagina (kaart-editor), hoogte
   `calc(100dvh - var(--nav-h) - var(--tabbar-h))`. `.rondje-bare` = pagina zonder app-schil (login, welkom).
 - Eenheden: `profiles.units`; geef `units` door aan `km()`, `elevation()`, `pace()`, `speed()` in `format.ts`.
-- Kaarten: MapLibre met OSM-rastertegels. `components/RouteMap.tsx` (routes) en
-  `components/activity/ActivityMap.tsx` (activiteit, met hover-marker en gemarkeerde stukken).
+- Kaarten: MapLibre met OSM-rastertegels. `components/route-editor/` (RouteEditor, RouteView,
+  ElevationProfile; editorgegevens in `routes.waypoints` v2) en `components/activity/ActivityMap.tsx` (activiteit, met hover-marker en gemarkeerde stukken).
 
 ## Pagina's
 
