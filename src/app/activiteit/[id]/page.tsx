@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getActivity, getStreams, rawFileUrl } from "@/lib/api";
+import { getActivity, getStreams, rawFileUrl, routesForActivity } from "@/lib/api";
+import { SaveRouteButton } from "@/components/SaveRouteButton";
 import { SPORT_ICON, SPORT_LABEL, dateTime, duration, km, paceLabel, paceOrSpeed } from "@/lib/format";
 import { RouteMap } from "@/components/RouteMap";
 import { LineChart } from "@/components/LineChart";
@@ -22,6 +23,7 @@ async function Activity({ params }: { params: Promise<{ id: string }> }) {
   if (!a) notFound();
   const s = await getStreams(db, id);
   const fitUrl = a.raw_file_path ? await rawFileUrl(db, a.raw_file_path) : null;
+  const savedRoutes = await routesForActivity(db, id);
 
   const coords: [number, number][] = [];
   if (s?.lat && s?.lng) {
@@ -80,6 +82,9 @@ async function Activity({ params }: { params: Promise<{ id: string }> }) {
           ))}
       </dl>
 
+      {coords.length >= 2 && (
+        <SaveRouteButton activityId={a.id} defaultName={a.name ?? SPORT_LABEL[a.sport]} existing={savedRoutes} />
+      )}
       <RouteMap coords={coords} />
 
       {s?.heart_rate && <LineChart label="Hartslag" unit="bpm" x={xKm} y={s.heart_rate} color="#dc2626" />}
