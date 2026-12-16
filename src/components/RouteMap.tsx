@@ -2,6 +2,10 @@
 import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 
+// De bundler verplaatst MapLibre's web worker; zonder deze regel laadt hij niet
+// en tekent de kaart geen lijnen (alleen markers). Kopie: zie scripts in package.json.
+maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
+
 /** Route op een OpenStreetMap-kaart (MapLibre + OSM-tegels). */
 export function RouteMap({ coords }: { coords: [number, number][] }) {
   const ref = useRef<HTMLDivElement>(null);
