@@ -4,11 +4,29 @@ export function safeNext(next: string | null | undefined, fallback = "/"): strin
   return next;
 }
 
-/** Link naar /auth/confirm voor een token uit auth.admin.generateLink. */
-export function confirmLink(origin: string, tokenHash: string, type: "invite" | "magiclink" | "recovery", next = "/welkom") {
-  const u = new URL("/auth/confirm", origin);
-  u.searchParams.set("token_hash", tokenHash);
-  u.searchParams.set("type", type);
-  u.searchParams.set("next", next);
-  return u.toString();
+/** Soorten eenmalige links die /auth/confirm accepteert. */
+export const LINK_TYPES = ["invite", "magiclink", "recovery", "email", "signup"] as const;
+export type LinkType = (typeof LINK_TYPES)[number];
+
+/** Tekst op de bevestigingspagina per soort link. */
+export function linkCopy(type: string | null | undefined): { title: string; text: string; button: string } {
+  if (type === "recovery") {
+    return {
+      title: "Nieuw wachtwoord kiezen",
+      text: "Druk op de knop om verder te gaan. Daarna kies je een nieuw wachtwoord.",
+      button: "Verder naar nieuw wachtwoord",
+    };
+  }
+  if (type === "invite" || type === "signup") {
+    return {
+      title: "Je bent uitgenodigd",
+      text: "Druk op de knop om je account te activeren. Daarna kies je je naam en een wachtwoord.",
+      button: "Account activeren",
+    };
+  }
+  return {
+    title: "Inloggen bij Rondje",
+    text: "Druk op de knop om in te loggen. Daarna kun je een (nieuw) wachtwoord kiezen.",
+    button: "Inloggen",
+  };
 }

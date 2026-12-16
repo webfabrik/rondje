@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { LIST_USER, login } from "./helpers";
 
 // Kernflows na het inloggen: het menu staat er en de hoofdpagina's laden.
 test.describe("navigatie", () => {
@@ -20,9 +20,21 @@ test.describe("navigatie", () => {
     await expect(page).toHaveURL(/\/routes$/);
     await expect(page.getByRole("heading", { name: "Routes", level: 1 })).toBeVisible();
 
-    await menu.getByRole("link", { name: isMobile ? "Training" : "Trainingsplan" }).click();
+    await menu.getByRole("link", { name: "Inzichten" }).click();
+    await expect(page).toHaveURL(/\/inzichten$/);
+    await expect(page.getByRole("heading", { name: "Inzichten", level: 1 })).toBeVisible();
+
+    if (isMobile) {
+      // Trainingsplan staat op mobiel onder "Jij".
+      await menu.getByRole("link", { name: "Jij" }).click();
+      await expect(page).toHaveURL(/\/jij$/);
+      await page.getByRole("navigation", { name: "Jij" }).getByRole("link", { name: /Trainingsplan/ }).click();
+    } else {
+      await menu.getByRole("link", { name: "Trainingsplan" }).click();
+    }
     await expect(page).toHaveURL(/\/trainingsplan$/);
     await expect(page.getByRole("heading", { name: "Trainingsplan", level: 1 })).toBeVisible();
+    if (isMobile) await expect(menu.getByRole("link", { name: "Jij" })).toHaveAttribute("aria-current", "page");
 
     await menu.getByRole("link", { name: "Activiteiten" }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -72,4 +84,33 @@ test("help staat in de app met menu en opmaak", async ({ page, isMobile }) => {
     return parseFloat(getComputedStyle(main).paddingLeft);
   });
   expect(padding).toBeGreaterThan(0);
+});
+
+test("mobiele tabbalk: Activiteiten, Routes, Inzichten en Jij", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "tabbalk is alleen op mobiel");
+  await login(page);
+  const tabs = page.getByRole("navigation", { name: "Tabbalk" }).getByRole("link");
+  await expect(tabs).toHaveText(["Activiteiten", "Routes", "Inzichten", "Jij"]);
+  await page.getByRole("navigation", { name: "Tabbalk" }).getByRole("link", { name: "Jij" }).click();
+  const jij = page.getByRole("navigation", { name: "Jij" });
+  for (const name of ["Trainingsplan", "Instellingen", "Help", "Beheer"]) {
+    await expect(jij.getByRole("link", { name: new RegExp(name) })).toBeVisible();
+  }
+  await expect(page.getByRole("button", { name: "Uitloggen" })).toBeVisible();
+});
+
+// Regressie: kolommen in de activiteitenlijst verschoven als afstand of stijging ontbrak.
+test("activiteitenlijst: cijfers staan in vaste kolommen", async ({ page }) => {
+  await login(page, LIST_USER);
+  const rows = page.getByTestId("activity-stats");
+  await expect(rows).toHaveCount(3);
+  // Elke rij heeft dezelfde vier kolommen, ook als een waarde ontbreekt.
+  for (let i = 0; i < 3; i++) {
+    await expect(rows.nth(i).locator("dt")).toHaveText(["Afstand", "Tijd", i === 0 ? "Snelheid" : "Tempo", "Stijging"]);
+  }
+  await expect(rows.nth(2).locator("dd").first()).toHaveText("–");
+  // De kolommen beginnen in elke rij op dezelfde x-positie.
+  const xs = await rows.evaluateAll((els) => els.map((el) => [...el.querySelectorAll("dt")].map((d) => Math.round(d.getBoundingClientRect().left))));
+  expect(xs[1]).toEqual(xs[0]);
+  expect(xs[2]).toEqual(xs[0]);
 });

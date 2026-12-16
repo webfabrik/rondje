@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, LifeBuoy, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getConnections, highestHeartRate } from "@/lib/api";
 import { displayName, getMyProfile } from "@/lib/profile-api";
@@ -54,20 +53,6 @@ async function Settings() {
           </div>
         </div>
       </div>
-
-      {profile.role === "admin" && (
-        <Link href="/beheer" className="card card-hover flex items-center gap-3 p-4 md:hidden">
-          <ShieldCheck className="size-5 text-brand-600" />
-          <span className="flex-1 font-semibold">Beheer</span>
-          <ChevronRight className="size-4 text-zinc-400" />
-        </Link>
-      )}
-
-      <Link href="/help" className="card card-hover flex items-center gap-3 p-4 md:hidden">
-        <LifeBuoy className="size-5 text-brand-600" />
-        <span className="flex-1 font-semibold">Help</span>
-        <ChevronRight className="size-4 text-zinc-400" />
-      </Link>
 
       <Section id="profiel" title="Profiel" desc="Je naam en hoe afstanden en hoogtes worden getoond.">
         <ProfileForm profile={profile} />

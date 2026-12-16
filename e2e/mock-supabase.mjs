@@ -7,50 +7,78 @@ import http from "node:http";
 
 const PORT = Number(process.env.MOCK_SUPABASE_PORT ?? 54321);
 export const TEST_USER = { email: "test@rondje.local", password: "geheim-wachtwoord" };
-const USER_ID = "00000000-0000-4000-8000-000000000001";
+// Tweede gebruiker mét activiteiten (voor de lijst-layout); de eerste heeft er geen.
+export const LIST_USER = { email: "lijst@rondje.local", password: "geheim-wachtwoord" };
 
-const user = {
-  id: USER_ID,
-  aud: "authenticated",
-  role: "authenticated",
-  email: TEST_USER.email,
-  email_confirmed_at: "2026-01-01T00:00:00Z",
-  app_metadata: { provider: "email" },
-  user_metadata: { full_name: "Test Renner" },
-  created_at: "2026-01-01T00:00:00Z",
-};
+// Eenmalige tokens voor /auth/confirm: "e2e-<type>-<iets unieks>". Elk werkt precies één keer.
+const USED_TOKENS = new Set();
 
-const profile = {
-  id: USER_ID,
-  email: TEST_USER.email,
-  display_name: "Test Renner",
-  role: "admin",
-  units: "metric",
-  max_heart_rate: 190,
-  resting_heart_rate: 50,
-  hr_zones: null,
-  created_at: "2026-01-01T00:00:00Z",
+function makeUser(id, email, name, role) {
+  return {
+    user: {
+      id,
+      aud: "authenticated",
+      role: "authenticated",
+      email,
+      email_confirmed_at: "2026-01-01T00:00:00Z",
+      app_metadata: { provider: "email" },
+      user_metadata: { full_name: name },
+      created_at: "2026-01-01T00:00:00Z",
+    },
+    profile: {
+      id,
+      email,
+      display_name: name,
+      role,
+      units: "metric",
+      max_heart_rate: 190,
+      resting_heart_rate: 50,
+      hr_zones: null,
+      created_at: "2026-01-01T00:00:00Z",
+    },
+  };
+}
+
+const USERS = {
+  [TEST_USER.email]: makeUser("00000000-0000-4000-8000-000000000001", TEST_USER.email, "Test Renner", "admin"),
+  [LIST_USER.email]: makeUser("00000000-0000-4000-8000-000000000002", LIST_USER.email, "Lijst Renner", "member"),
 };
+const byId = (id) => Object.values(USERS).find((u) => u.user.id === id);
+
+// Activiteiten van LIST_USER: bewust met ontbrekende afstand, stijging of tijd.
+const ACTIVITIES = [
+  { id: "a1", name: "Rit met alles", sport: "ride", distance_m: 75160, moving_time_s: 9540, elevation_gain_m: 159 },
+  { id: "a2", name: "Loopband", sport: "run", distance_m: 2320, moving_time_s: 783, elevation_gain_m: null },
+  { id: "a3", name: "Roeien binnen", sport: "other", distance_m: null, moving_time_s: 517, elevation_gain_m: null },
+].map((a, i) => ({
+  sub_sport: null,
+  start_time: `2026-11-${25 - i}T12:00:00Z`,
+  elapsed_time_s: a.moving_time_s,
+  avg_heart_rate: null,
+  provider_id: "garmin",
+  route_preview: null,
+  ...a,
+}));
 
 const b64url = (obj) => Buffer.from(JSON.stringify(obj)).toString("base64url");
 
 /** Niet-ondertekende HS256-achtige JWT: auth-js controleert die via GET /auth/v1/user. */
-function accessToken() {
+function accessToken(user) {
   const now = Math.floor(Date.now() / 1000);
   return [
     b64url({ alg: "HS256", typ: "JWT" }),
-    b64url({ sub: USER_ID, email: TEST_USER.email, role: "authenticated", aud: "authenticated", iat: now, exp: now + 3600, session_id: "e2e" }),
+    b64url({ sub: user.id, email: user.email, role: "authenticated", aud: "authenticated", iat: now, exp: now + 3600, session_id: "e2e" }),
     "nep-handtekening",
   ].join(".");
 }
 
-function session() {
+function session(user) {
   return {
-    access_token: accessToken(),
+    access_token: accessToken(user),
     token_type: "bearer",
     expires_in: 3600,
     expires_at: Math.floor(Date.now() / 1000) + 3600,
-    refresh_token: "e2e-refresh",
+    refresh_token: `e2e-refresh:${user.id}`,
     user,
   };
 }
@@ -77,7 +105,16 @@ async function readBody(req) {
   }
 }
 
-const authed = (req) => /^Bearer .+\..+\..+/.test(req.headers.authorization ?? "") && !req.headers.authorization.includes("sb_publishable");
+/** Ingelogde gebruiker uit de Bearer-JWT (of null). */
+function whoami(req) {
+  const m = (req.headers.authorization ?? "").match(/^Bearer ([^.]+)\.([^.]+)\.(.+)$/);
+  if (!m) return null;
+  try {
+    return byId(JSON.parse(Buffer.from(m[2], "base64url").toString()).sub) ?? null;
+  } catch {
+    return null;
+  }
+}
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -89,13 +126,30 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req);
     const grant = url.searchParams.get("grant_type");
     if (grant === "password") {
-      if (body.email === TEST_USER.email && body.password === TEST_USER.password) return send(res, 200, session());
+      const u = USERS[body.email];
+      if (u && body.password === TEST_USER.password) return send(res, 200, session(u.user));
       return send(res, 400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
     }
-    if (grant === "refresh_token") return send(res, 200, session());
+    if (grant === "refresh_token") {
+      const u = byId(String(body.refresh_token ?? "").split(":")[1]) ?? USERS[TEST_USER.email];
+      return send(res, 200, session(u.user));
+    }
     return send(res, 400, { msg: "unsupported grant" });
   }
-  if (path === "/auth/v1/user") return authed(req) ? send(res, 200, user) : send(res, 401, { msg: "invalid JWT" });
+  if (path === "/auth/v1/verify" && req.method === "POST") {
+    const body = await readBody(req);
+    const hash = String(body.token_hash ?? "");
+    if (!hash.startsWith(`e2e-${body.type}-`) || USED_TOKENS.has(hash)) {
+      return send(res, 403, { code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" });
+    }
+    USED_TOKENS.add(hash); // eenmalig, net als echt
+    return send(res, 200, session(USERS[TEST_USER.email].user));
+  }
+  if (path === "/auth/v1/user") {
+    const me = whoami(req);
+    if (req.method === "PUT" && me) return send(res, 200, me.user); // wachtwoord wijzigen
+    return me ? send(res, 200, me.user) : send(res, 401, { msg: "invalid JWT" });
+  }
   if (path === "/auth/v1/logout") return send(res, 204);
   if (path === "/auth/v1/recover") return send(res, 200, {});
   if (path.startsWith("/auth/v1/.well-known/jwks.json")) return send(res, 200, { keys: [] });
@@ -108,7 +162,14 @@ const server = http.createServer(async (req, res) => {
       await readBody(req);
       return send(res, wantsObject ? 200 : 201, wantsObject ? { id: "00000000-0000-4000-8000-0000000000aa" } : []);
     }
-    const rows = table === "profiles" ? [profile] : table.startsWith("rpc/") ? [] : [];
+    const me = whoami(req);
+    const listQuery = url.searchParams.get("order")?.startsWith("start_time") && !url.searchParams.has("id");
+    const rows =
+      table === "profiles"
+        ? me ? [me.profile] : []
+        : table === "activities" && me === USERS[LIST_USER.email] && listQuery
+          ? ACTIVITIES
+          : [];
     if (wantsObject) return rows.length === 1 ? send(res, 200, rows[0]) : send(res, 406, { code: "PGRST116", message: "no rows" });
     return send(res, 200, rows, { "content-range": `0-${Math.max(rows.length - 1, 0)}/${rows.length}` });
   }

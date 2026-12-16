@@ -14,6 +14,9 @@ de Site URL zijn lastig goed in te stellen zonder Management API-toegang.
 - Een admin nodigt uit op `/beheer`. Edge Function `admin-users` maakt een eenmalige link
   (`/auth/confirm?token_hash=…&type=invite`) die de admin zelf deelt (WhatsApp, mail); daarna kiest de
   gebruiker op `/welkom` naam en wachtwoord.
+- `/auth/confirm` verzilvert het token **pas na een klik** (formulier + Server Action), nooit bij een GET.
+  Linkvoorbeelden (WhatsApp) en mailscanners openen de link en maakten hem anders ongeldig (16 dec 2026).
+- Als terugval kan een admin een tijdelijk wachtwoord instellen (`set_password`), zonder link.
 - Rollen in `profiles.role` (`admin`/`member`). De eerste gebruiker is admin; er blijft altijd minstens één admin.
 
 ## Gevolgen
