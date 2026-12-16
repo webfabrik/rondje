@@ -30,3 +30,4 @@ een keuze niet opnieuw uit te zoeken, en weet iedereen (ook een AI-assistent) wa
 | [0011](0011-e2e-tests-met-playwright.md) | Functionele tests met Playwright tegen een nep-Supabase | Geaccepteerd |
 | [0012](0012-native-app-later-met-expo.md) | Native app later met Expo; datatoegang gedeeld via `src/lib/*-api.ts` | Geaccepteerd |
 | [0013](0013-kaarten-maplibre-osm.md) | Kaarten met MapLibre en OpenStreetMap-tegels | Geaccepteerd |
+| [0014](0014-statistieken-in-de-database.md) | Statistieken: beste prestaties bij sync (trigger), records en totalen in views | Geaccepteerd |
