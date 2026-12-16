@@ -43,7 +43,7 @@ Next.js (App Router) in `src/`:
 - `/instellingen` profiel, eenheden, hartslagzones, Garmin koppelen, wachtwoord
 - `/beheer` gebruikers uitnodigen, rollen, blokkeren (alleen admins)
 
-Zie `AGENTS.md` voor architectuur, datamodel en conventies.
+Zie `AGENTS.md` voor architectuur, datamodel en conventies, en [`docs/adr/`](docs/adr/README.md) voor de architectuurbeslissingen en het waarom.
 
 De appnaam staat op één plek: `src/config.ts`.
 Datatoegang staat in `src/lib/api.ts` en neemt een Supabase-client als parameter, zodat een latere Expo-app dezelfde code kan gebruiken.
@@ -54,7 +54,8 @@ Datatoegang staat in `src/lib/api.ts` en neemt een Supabase-client als parameter
 cp .env.example .env.local
 npm install
 npm run dev
-npm test        # connector-tests (Node 22)
+npm test        # unittests (Node 22)
+npm run build:e2e && npm run test:e2e   # functionele tests (Playwright, nep-Supabase)
 ```
 
 Functie opnieuw uitrollen: `supabase functions deploy garmin-sync --no-verify-jwt`.

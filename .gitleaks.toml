@@ -1,0 +1,25 @@
+# Configuratie voor gitleaks (geheimenscanner). Draait in CI (.github/workflows/security.yml)
+# en lokaal in de pre-commit hook (.githooks/pre-commit). Zie docs/adr/0009-geen-geheimen-in-de-repo.md.
+title = "Rondje"
+
+[extend]
+useDefault = true
+
+# Supabase: de secret key (sb_secret_…) en de oude service_role-JWT mogen nooit in de repo.
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret key"
+regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "supabase-service-role-jwt"
+description = "Supabase service_role JWT"
+regex = '''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJ[A-Za-z0-9_-]*c2VydmljZV9yb2xl[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+'''
+keywords = ["eyjhbgcioijiuzi1niisinr5cci6ikpxvcj9"]
+
+[allowlist]
+description = "Publieke waarden die bewust in de repo staan"
+# De publishable key is bedoeld voor de browser (zit in elke pagina); RLS beschermt de data.
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
+paths = ['''package-lock\.json''']

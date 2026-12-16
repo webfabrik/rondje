@@ -24,9 +24,15 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 ## Werkafspraken
 
 - Lees `CONTRIBUTING.md`: Vercel bouwt alleen `main`, PR's worden door GitHub Actions gecontroleerd
-  (lint, tests, build), en push gebundeld (niet na elke kleine commit).
+  (lint, tests, npm audit, build, e2e, gitleaks, CodeQL), en push gebundeld (niet na elke kleine commit).
+- **Architectuurbeslissingen staan in [`docs/adr/`](docs/adr/README.md).** Lees ze voordat je een keuze omgooit
+  (waar data staat, routing, auth, pipeline). Een nieuwe architectuurkeuze krijgt een nieuwe ADR in dezelfde PR.
+- **Geen geheimen in de repo** ([ADR 0009](docs/adr/0009-geen-geheimen-in-de-repo.md)). Alleen de Supabase-URL en
+  publishable key mogen erin. Gitleaks draait in CI en als pre-commit hook.
 - Liever een paar grotere PR's dan veel kleine. Claude mag zelf squash-mergen zodra de CI-check groen is.
-- Draai vóór een push `npm run lint`, `npm test` en `npm run build`.
+- Draai vóór een push `npm run lint`, `npm test` en `npm run build`; bij UI- of auth-wijzigingen ook
+  `npm run build:e2e && npm run test:e2e` (Playwright tegen nep-Supabase `e2e/mock-supabase.mjs`, zie ADR 0011).
+  Raakt een nieuwe pagina een tabel of functie die de nep-Supabase niet kent, breid die dan uit.
 - Geen PHP. Klein en gratis beginnen (Vercel Hobby, Supabase Free), schaal in het achterhoofd.
 
 ## Architectuur
