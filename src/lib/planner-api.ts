@@ -13,6 +13,7 @@ export async function savePlannedRoute(
   profile: PlanProfile,
   source: "planner" | "generated",
   route: PlannedRoute,
+  workoutId?: string,
 ): Promise<string> {
   const { data, error } = await db
     .from("routes")
@@ -30,5 +31,11 @@ export async function savePlannedRoute(
     .select("id")
     .single();
   if (error) throw error;
-  return data.id as string;
+  const id = data.id as string;
+  if (workoutId) {
+    // Koppelen aan een geplande training (trainingsplan); RLS laat alleen eigen trainingen toe.
+    const { error: linkError } = await db.from("planned_workouts").update({ route_id: id }).eq("id", workoutId);
+    if (linkError) throw new Error(`Route opgeslagen, maar koppelen aan de training mislukte: ${linkError.message}`);
+  }
+  return id;
 }

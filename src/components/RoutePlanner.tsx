@@ -22,14 +22,22 @@ function estimate(profile: PlanProfile, m: number, gain: number): number {
   return (m / 1000 / kmh) * 3600 + gain * climbPenalty;
 }
 
-export function RoutePlanner() {
+export interface PlannerPreset {
+  /** Afstand voor een rondje; zet de planner meteen in "Rondje van X km". */
+  km?: number;
+  profile?: PlanProfile;
+  /** Geplande training waaraan een opgeslagen route gekoppeld wordt. */
+  workoutId?: string;
+}
+
+export function RoutePlanner({ preset = {} }: { preset?: PlannerPreset }) {
   const mapEl = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
-  const [mode, setMode] = useState<Mode>("points");
-  const [profile, setProfile] = useState<PlanProfile>("run");
+  const [mode, setMode] = useState<Mode>(preset.km ? "loop" : "points");
+  const [profile, setProfile] = useState<PlanProfile>(preset.profile ?? "run");
   const [points, setPoints] = useState<LngLat[]>([]);
-  const [loopKm, setLoopKm] = useState(10);
+  const [loopKm, setLoopKm] = useState(preset.km ?? 10);
   const [computed, setRoute] = useState<PlannedRoute | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -187,7 +195,14 @@ export function RoutePlanner() {
     setBusy(true);
     setError(null);
     try {
-      const id = await savePlannedRoute(createClient(), name.trim() || defaultName(), profile, mode === "loop" ? "generated" : "planner", route);
+      const id = await savePlannedRoute(
+        createClient(),
+        name.trim() || defaultName(),
+        profile,
+        mode === "loop" ? "generated" : "planner",
+        route,
+        preset.workoutId,
+      );
       setSaved(id);
       router.refresh();
     } catch (e) {
@@ -312,7 +327,11 @@ export function RoutePlanner() {
               GPX downloaden
             </button>
           </div>
-          {saved && <p className="text-sm text-green-700">Route opgeslagen.</p>}
+          {saved && (
+            <p className="text-sm text-green-700">
+              Route opgeslagen{preset.workoutId ? " en gekoppeld aan je training" : ""}.
+            </p>
+          )}
         </>
       )}
     </div>
