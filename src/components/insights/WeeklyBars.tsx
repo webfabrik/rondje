@@ -1,6 +1,19 @@
 /** Staafjes per week (server-side SVG). Tooltip per week via <title>, met een ruim raakvlak. */
-export function WeeklyBars({ data, unit }: { data: { week: string; value: number; tooltip: string }[]; unit: string }) {
-  const W = 600;
+export function WeeklyBars(props: { data: { week: string; value: number; tooltip: string }[]; unit: string }) {
+  // Smal scherm: eigen, smallere tekening zodat de tekst leesbaar blijft.
+  return (
+    <>
+      <div className="sm:hidden">
+        <WeeklyBarsSvg {...props} W={340} />
+      </div>
+      <div className="hidden sm:block">
+        <WeeklyBarsSvg {...props} W={600} />
+      </div>
+    </>
+  );
+}
+
+function WeeklyBarsSvg({ data, unit, W }: { data: { week: string; value: number; tooltip: string }[]; unit: string; W: number }) {
   const H = 160;
   const top = 16;
   const bottom = 22;

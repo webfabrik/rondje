@@ -4,9 +4,22 @@ import type { FormPoint } from "@/lib/insights";
  * Fitheid en vermoeidheid over de laatste 90 dagen (twee lijnen, één as) en
  * de vorm (verschil) als getal. Tooltip per week via <title>.
  */
-export function FormChart({ points }: { points: FormPoint[] }) {
+export function FormChart(props: { points: FormPoint[] }) {
+  // Smal scherm: eigen, smallere tekening zodat de tekst leesbaar blijft.
+  return (
+    <>
+      <div className="sm:hidden">
+        <FormChartSvg {...props} W={340} />
+      </div>
+      <div className="hidden sm:block">
+        <FormChartSvg {...props} W={600} />
+      </div>
+    </>
+  );
+}
+
+function FormChartSvg({ points, W }: { points: FormPoint[]; W: number }) {
   if (points.length < 2) return null;
-  const W = 600;
   const H = 150;
   const top = 10;
   const bottom = 20;

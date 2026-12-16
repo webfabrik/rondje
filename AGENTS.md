@@ -41,10 +41,11 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 
 - **Geen service-role-sleutel in Vercel.** Acties die die sleutel nodig hebben lopen via een Edge Function
   die zelf controleert wie er belt (JWT → `profiles.role`).
-- **Datatoegang** staat in `src/lib/*-api.ts` (`api.ts`, `profile-api.ts`, `training-api.ts`, `planner-api.ts`).
+- **Datatoegang** staat in `src/lib/*-api.ts` (`api.ts`, `profile-api.ts`, `training-api.ts`, `planner-api.ts`, `insights-api.ts`).
   Elke functie krijgt een Supabase-client als parameter, zodat de latere Expo/Android-app dezelfde code gebruikt.
 - **Pure logica** (geen React, geen Supabase) staat los en heeft tests in `tests/`:
-  `src/lib/stats.ts` (splits, zones, beste prestaties), `format.ts`, `gpx.ts`, `routing.ts`, `training.ts`.
+  `src/lib/stats.ts` (splits, zones, beste prestaties), `format.ts`, `gpx.ts`, `routing.ts`, `training.ts`,
+  `insights.ts` (highlights, totalen, vorm/trainingsbelasting, reeksen, mijlpalen).
   `src/lib/activity-view.ts` zet streams server-side om naar wat de activiteitpagina toont.
 - Server Components halen data op binnen `<Suspense>` (vereist door `cacheComponents`). Client Components
   alleen waar interactie nodig is. `usePathname` en andere request-data ook binnen `<Suspense>`.
@@ -56,10 +57,12 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | `profiles` | Eén per gebruiker: naam, `role` (`admin`/`member`), `units`, hartslaginstellingen (`max_heart_rate`, `hr_zones`) |
 | `invites` | Uitgenodigde e-mailadressen. Een trigger op `auth.users` weigert accounts zonder uitnodiging |
 | `providers`, `connections` | Bronnen en koppelingen per gebruiker; geheimen in Vault (`save_provider_key`) |
-| `activities`, `activity_streams` | Eigen activiteitenformaat + tijdreeksen (GPS, hoogte, hartslag, snelheid, cadans, vermogen, temperatuur) |
+| `activities`, `activity_streams` | Eigen activiteitenformaat + tijdreeksen (GPS, hoogte, hartslag, snelheid, cadans, vermogen, temperatuur). `activities.route_preview` = SVG-lijntje voor de lijst (trigger) |
 | `sync_runs` | Logboek van synchronisaties |
 | `routes` (+ view `routes_geojson`) | Opgeslagen/geplande routes (PostGIS) |
 | `training_plans`, `planned_workouts` | Trainingsplannen |
+| `activity_bests` | Beste tijd per afstand / hoogste vermogen per duur, per activiteit. Trigger op `activity_streams` rekent ze uit bij elke sync (zelfde logica als `stats.ts`) |
+| Views `personal_records`, `activity_highlights`, `activity_weeks` | Records, highlights in de lijst (PR, top 3, langste, meeste hoogtemeters) en weektotalen. `security_invoker`, dus RLS geldt |
 
 - RLS staat overal aan: gebruikers zien alleen eigen data; admins lezen via `is_admin()` en
   security-definer-functies (`admin_list_users`, `admin_set_role`).
@@ -101,6 +104,6 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 
 ## Pagina's
 
-`/` activiteiten · `/activiteit/[id]` detail (kaart gekoppeld aan grafieken, splits, zones, beste prestaties) ·
+`/` activiteiten (met routelijntje en highlights) · `/inzichten` totalen, trend, vorm, records, mijlpalen · `/activiteit/[id]` detail (kaart gekoppeld aan grafieken, splits, zones, beste prestaties) ·
 `/routes`, `/routes/[id]`, `/routes/plannen` · `/trainingsplan` · `/instellingen` (profiel, eenheden, hartslag,
 koppelingen, account) · `/beheer` (alleen admins) · `/login`, `/welkom`.
