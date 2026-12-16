@@ -154,6 +154,28 @@ const server = http.createServer(async (req, res) => {
   if (path === "/auth/v1/recover") return send(res, 200, {});
   if (path.startsWith("/auth/v1/.well-known/jwks.json")) return send(res, 200, { keys: [] });
 
+  // --- Beheer: lijst met gebruikers (alleen voor de admin) ---
+  if (path === "/rest/v1/rpc/admin_list_users") {
+    await readBody(req);
+    const me = whoami(req);
+    if (me?.profile.role !== "admin") return send(res, 403, { code: "42501", message: "alleen admins" });
+    const rows = Object.values(USERS).map(({ user, profile }, i) => ({
+      id: user.id,
+      email: user.email,
+      display_name: profile.display_name,
+      role: profile.role,
+      created_at: user.created_at,
+      last_sign_in_at: "2026-12-16T20:07:00Z", // bestaande gebruikers: al eens ingelogd
+      banned_until: null,
+      activity_count: i === 0 ? 0 : ACTIVITIES.length,
+      last_activity_at: i === 0 ? null : ACTIVITIES[0].start_time,
+      garmin_status: i === 0 ? null : "active",
+      garmin_last_synced_at: i === 0 ? null : "2026-12-16T20:17:00Z",
+      garmin_last_error: null,
+    }));
+    return send(res, 200, rows);
+  }
+
   // --- REST (PostgREST) ---
   if (path.startsWith("/rest/v1/")) {
     const table = path.slice("/rest/v1/".length);
@@ -174,6 +196,15 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, rows, { "content-range": `0-${Math.max(rows.length - 1, 0)}/${rows.length}` });
   }
 
+  if (path === "/functions/v1/admin-users") {
+    const body = await readBody(req);
+    // Lange link, net als de echte (token_hash van 56 tekens): die maakte de melding breed.
+    if (body.action === "login_link" || body.action === "invite") {
+      const type = body.action === "invite" ? "invite" : "recovery";
+      return send(res, 200, { ok: true, link: `${body.redirectTo}/auth/confirm?token_hash=e2e-${type}-${"a".repeat(56)}&type=${type}&next=%2Fwelkom` });
+    }
+    return send(res, 200, { ok: true });
+  }
   if (path.startsWith("/functions/v1/")) return send(res, 200, { ok: true });
   send(res, 404, { msg: `nep-supabase kent ${req.method} ${path} niet` });
 });
