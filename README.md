@@ -35,10 +35,15 @@ Row Level Security: gebruikers zien alleen hun eigen data; connectors schrijven 
 
 Next.js (App Router) in `src/`:
 
-- `/login` inloggen of account maken (Supabase Auth)
-- `/` activiteitenlijst met afstand, tijd en tempo/snelheid
-- `/activiteit/[id]` details, route op OpenStreetMap (MapLibre), hartslag- en hoogtegrafiek, .FIT-download
-- `/instellingen` Garmin koppelen
+- `/login` inloggen (alleen op uitnodiging; admins nodigen uit via `/beheer`)
+- `/` activiteitenlijst met weekoverzicht
+- `/activiteit/[id]` details: kaart gekoppeld aan grafieken (hoogte, tempo/snelheid, hartslag, cadans, vermogen), splits, hartslagzones, beste prestaties
+- `/routes`, `/routes/plannen` routes bekijken en plannen
+- `/trainingsplan` trainingsplannen
+- `/instellingen` profiel, eenheden, hartslagzones, Garmin koppelen, wachtwoord
+- `/beheer` gebruikers uitnodigen, rollen, blokkeren (alleen admins)
+
+Zie `AGENTS.md` voor architectuur, datamodel en conventies.
 
 De appnaam staat op één plek: `src/config.ts`.
 Datatoegang staat in `src/lib/api.ts` en neemt een Supabase-client als parameter, zodat een latere Expo-app dezelfde code kan gebruiken.
