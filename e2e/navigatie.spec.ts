@@ -35,3 +35,18 @@ test.describe("navigatie", () => {
     await expect(page.getByText("test@rondje.local").first()).toBeVisible();
   });
 });
+
+// Regressie: na de schermvullende routeplanner moest de activiteitenlijst weer marges hebben.
+test("activiteiten houden marges na de routeplanner", async ({ page, isMobile }) => {
+  test.skip(isMobile, "alleen relevant voor de desktop-zijbalk");
+  await login(page);
+  await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: "Route plannen" }).click();
+  await expect(page).toHaveURL(/\/routes\/plannen/);
+  await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: "Activiteiten" }).click();
+  await expect(page.getByRole("heading", { name: "Activiteiten", level: 1 })).toBeVisible();
+  const padding = await page.getByRole("heading", { name: "Activiteiten", level: 1 }).evaluate((el) => {
+    const main = el.closest("main")!;
+    return parseFloat(getComputedStyle(main).paddingLeft);
+  });
+  expect(padding).toBeGreaterThan(0);
+});

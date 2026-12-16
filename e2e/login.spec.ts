@@ -2,10 +2,15 @@ import { expect, test } from "@playwright/test";
 import { TEST_USER, login } from "./helpers";
 
 test.describe("inloggen", () => {
-  test("niet ingelogd: elke pagina stuurt door naar /login", async ({ page }) => {
+  test("niet ingelogd: doorsturen naar /login en na inloggen terug naar de pagina", async ({ page }) => {
     await page.goto("/routes");
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/login\?next=%2Froutes$/);
     await expect(page.getByRole("heading", { name: "Inloggen" })).toBeVisible();
+    await page.getByLabel("E-mailadres").fill(TEST_USER.email);
+    await page.getByLabel("Wachtwoord").fill(TEST_USER.password);
+    await page.getByRole("button", { name: "Inloggen" }).click();
+    await expect(page).toHaveURL(/\/routes$/);
+    await expect(page.getByRole("heading", { name: "Routes", level: 1 })).toBeVisible();
   });
 
   test("verkeerd wachtwoord geeft een foutmelding", async ({ page }) => {
@@ -14,7 +19,7 @@ test.describe("inloggen", () => {
     await page.getByLabel("Wachtwoord").fill("fout");
     await page.getByRole("button", { name: "Inloggen" }).click();
     await expect(page.getByText("Inloggen mislukt")).toBeVisible();
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/login/);
   });
 
   test("met juist wachtwoord kom je bij je activiteiten", async ({ page }) => {
