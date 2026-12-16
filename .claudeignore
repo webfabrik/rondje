@@ -1,0 +1,15 @@
+*.bundle
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+.next/
+dist/
+build/
+node_modules/
+playwright-report/
+test-results/
+public/images/
+*.jpg
+*.png
+*.ico
+*.svg
