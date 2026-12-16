@@ -96,8 +96,11 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 - Routing: per stuk tussen twee punten (`LegRouter`), direct vanuit de browser, met `LegCache`.
   Nieuwe router = nieuw bestand in `src/lib/routers/` dat een `LegRouter` exporteert; koppelen in
   `getCache()` van `RouteEditor.tsx`. Geen Vercel-functies voor routing (Hobby-limieten).
-- Layout-hooks: `.rondje-fullbleed` op een wrapper = schermvullende pagina (kaart-editor), hoogte
-  `calc(100dvh - var(--nav-h) - var(--tabbar-h))`. `.rondje-bare` = pagina zonder app-schil (login, welkom).
+- Layout: route groups. `src/app/(app)/` = pagina's met app-schil (`(app)/layout.tsx` → `AppShell`),
+  `src/app/(kaal)/` = zonder schil (login, welkom). `.rondje-fullbleed` op een wrapper = schermvullende pagina
+  (kaart-editor), vast gepositioneerd tussen de navigatie. **Geen `:has()`-CSS die de layout stuurt:** met
+  `cacheComponents` houdt Next eerder bezochte pagina's verborgen in de DOM (React Activity), dus zo'n regel blijft hangen.
+- Inloggen is een Server Action (`(kaal)/login/actions.ts`); uitloggen en `/welkom` doen een volledige paginalading.
 - Eenheden: `profiles.units`; geef `units` door aan `km()`, `elevation()`, `pace()`, `speed()` in `format.ts`.
 - Kaarten: MapLibre met OSM-rastertegels. `components/route-editor/` (RouteEditor, RouteView,
   ElevationProfile; editorgegevens in `routes.waypoints` v2) en `components/activity/ActivityMap.tsx` (activiteit, met hover-marker en gemarkeerde stukken).
