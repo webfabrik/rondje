@@ -38,6 +38,10 @@ jobs:
   dependency-review:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    # Werkt pas als de dependency graph aanstaat (Settings > Advanced Security).
+    # Tot die tijd niet blokkerend; npm audit in ci.yml dekt hetzelfde risico.
+    # Zet continue-on-error weer uit zodra de dependency graph aan is.
+    continue-on-error: true
     permissions:
       contents: read
       pull-requests: write

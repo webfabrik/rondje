@@ -16,6 +16,7 @@ runners, Dependabot, code scanning en secret scanning gratis.
   patch-updates gebundeld in één PR, beveiligingsupdates los.
 - **npm audit** in de CI-job `check`: faalt bij kwetsbaarheden van niveau `high` of hoger.
 - **Dependency review** bij elke PR: blokkeert nieuwe pakketten met bekende `high`-kwetsbaarheden.
+  Vereist dat de dependency graph aanstaat; tot dan staat de job op `continue-on-error`.
 - **CodeQL** (`.github/workflows/codeql.yml`): statische analyse van TypeScript en workflows
   (`security-extended`) bij PR's, op `main` en wekelijks; resultaten onder Security → Code scanning.
 
