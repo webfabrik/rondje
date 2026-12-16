@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Pre-commit hook: weigert commits met geheimen. Wordt actief via `npm install`
+# (script "prepare" zet core.hooksPath op .githooks). Overslaan kan met --no-verify,
+# maar CI (gitleaks) controleert daarna alsnog.
+set -euo pipefail
+
+if command -v gitleaks >/dev/null 2>&1; then
+  exec gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml
+fi
+
+# Zonder gitleaks: eenvoudige controle op de bekendste patronen.
+patterns='sb_secret_[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{32,}|eyJhbGciOi[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]*c2VydmljZV9yb2xl'
+if git diff --cached -U0 --no-color | grep -E '^\+' | grep -qE "$patterns"; then
+  echo "✖ Mogelijk geheim gevonden in je wijzigingen. Commit geweigerd." >&2
+  git diff --cached -U0 --no-color | grep -nE "$patterns" | sed -E 's/(.{12}).*/\1…/' >&2
+  exit 1
+fi
+# Ook geen .env-bestanden (behalve .env.example).
+if git diff --cached --name-only | grep -E '(^|/)\.env' | grep -qv '\.env\.example$'; then
+  echo "✖ .env-bestand gestaged. Geheimen horen in Vercel/Supabase, niet in git." >&2
+  exit 1
+fi
+echo "ℹ gitleaks niet geïnstalleerd; alleen basiscontrole gedaan (brew install gitleaks voor de volledige scan)." >&2
