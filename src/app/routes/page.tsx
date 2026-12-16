@@ -9,7 +9,12 @@ const SOURCE_LABEL = { activity: "uit activiteit", planner: "gepland", generated
 export default function RoutesPage() {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Routes</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Routes</h1>
+        <Link href="/routes/plannen" className="rounded-md bg-orange-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-700">
+          Nieuwe route
+        </Link>
+      </div>
       <Suspense fallback={<p className="text-zinc-500">Laden…</p>}>
         <RouteList />
       </Suspense>
