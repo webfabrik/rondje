@@ -48,6 +48,10 @@ export interface Connection {
   status: "active" | "error" | "disabled";
   last_synced_at: string | null;
   last_error: string | null;
+  /** Soort van de laatste fout (zie docs/help/garmin.md). */
+  error_kind: "auth" | "rate_limit" | "garmin_down" | "other" | null;
+  /** Aantal mislukte synchronisaties op rij. */
+  error_count: number;
   created_at: string;
 }
 
@@ -100,7 +104,7 @@ export async function highestHeartRate(db: SupabaseClient) {
 export async function getConnections(db: SupabaseClient) {
   const { data, error } = await db
     .from("connections")
-    .select("id, provider_id, status, last_synced_at, last_error, created_at");
+    .select("id, provider_id, status, last_synced_at, last_error, error_kind, error_count, created_at");
   if (error) throw error;
   return (data ?? []) as Connection[];
 }

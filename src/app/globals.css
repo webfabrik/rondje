@@ -120,3 +120,52 @@ body:has(.rondje-bare) .app-chrome {
 body:has(.rondje-bare) .app-frame {
   padding: 0;
 }
+
+/* Help-teksten (markdown uit docs/help), zie src/app/help */
+@layer components {
+  .help-prose {
+    @apply text-[15px] leading-relaxed text-zinc-700;
+  }
+  .help-prose > * + * {
+    @apply mt-4;
+  }
+  .help-prose h2 {
+    @apply mt-9 text-lg font-bold tracking-tight text-zinc-900 first:mt-0;
+  }
+  .help-prose h3 {
+    @apply mt-6 font-semibold text-zinc-900;
+  }
+  .help-prose a {
+    @apply font-medium text-brand-700 underline underline-offset-2;
+  }
+  .help-prose strong {
+    @apply font-semibold text-zinc-900;
+  }
+  .help-prose ul {
+    @apply list-disc space-y-1 pl-5;
+  }
+  .help-prose ol {
+    @apply list-decimal space-y-1 pl-5;
+  }
+  .help-prose code {
+    @apply rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] text-zinc-800;
+  }
+  .help-prose pre {
+    @apply overflow-x-auto rounded-xl bg-zinc-900 p-4 text-[13px] text-zinc-100;
+  }
+  .help-prose pre code {
+    @apply bg-transparent p-0 text-inherit;
+  }
+  .help-prose blockquote {
+    @apply rounded-xl border border-brand-200 bg-brand-50/60 px-4 py-3 text-zinc-800;
+  }
+  .help-prose table {
+    @apply block w-full overflow-x-auto text-sm;
+  }
+  .help-prose th {
+    @apply border-b border-zinc-200 px-3 py-2 text-left font-semibold whitespace-nowrap text-zinc-900;
+  }
+  .help-prose td {
+    @apply border-b border-zinc-100 px-3 py-2 align-top;
+  }
+}
