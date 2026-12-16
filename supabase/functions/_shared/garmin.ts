@@ -182,13 +182,122 @@ export interface GarminCursor {
  * Connector-implementatie. `isKnown` laat de opslaglaag zeggen welke
  * activiteiten al binnen zijn, zodat we die niet opnieuw downloaden.
  */
-export function garminConnector(deps: {
+export interface GarminDeps {
   isKnown: (sourceIds: string[]) => Promise<Set<string>>;
   fetchFn?: typeof fetch;
   now?: () => Date;
   tokenStore?: TokenStore;
   retryDelayMs?: number;
-}): Connector {
+}
+
+/**
+ * Client met een geldig token: bewaard token hergebruiken, alleen een nieuw aanvragen als het (bijna)
+ * verlopen is, en één keer vernieuwen als Garmin een bewaard token onverwacht weigert.
+ */
+async function openSession(secret: string, deps: GarminDeps, now: Date) {
+  const fresh = async () => {
+    const t = await obtainBearerToken(secret, deps.fetchFn, { retryDelayMs: deps.retryDelayMs });
+    const exp = tokenExpiry(t);
+    if (exp) await deps.tokenStore?.save(t, exp);
+    return t;
+  };
+  const cached = await deps.tokenStore?.get().catch(() => null);
+  const usable = cached?.expiresAt && cached.expiresAt.getTime() - now.getTime() > TOKEN_REFRESH_WINDOW_MS;
+  let fromCache = Boolean(usable);
+  const client = new GarminClient(usable ? cached!.token : await fresh(), deps.fetchFn);
+  return {
+    client,
+    async search(query: { start: number; limit: number; startDate?: string; endDate?: string }) {
+      try {
+        return await client.searchActivities(query);
+      } catch (e) {
+        if (!(fromCache && e instanceof GarminError && e.kind === "auth")) throw e;
+        fromCache = false;
+        await deps.tokenStore?.clear();
+        client.token = await fresh();
+        return await client.searchActivities(query);
+      }
+    },
+  };
+}
+
+/** Eén activiteit downloaden en omzetten. `keepRawFile: false` slaat het .FIT-bestand niet op (backfill). */
+async function downloadActivity(
+  client: GarminClient,
+  s: GarminActivitySummary,
+  opts: { keepRawFile: boolean },
+): Promise<NormalizedActivity> {
+  const fit = extractFit(await client.downloadActivityZip(s.activityId));
+  const parsed = parseFit(fit);
+  return {
+    ...parsed,
+    ...summaryOverrides(s),
+    sourceId: String(s.activityId),
+    name: s.activityName ?? parsed.name,
+    rawFile: opts.keepRawFile ? { format: "fit", data: fit } : undefined,
+    extra: { garminTypeKey: s.activityType?.typeKey },
+  };
+}
+
+/** Starttijd uit Garmins samenvatting ("2026-12-14 07:00:00", UTC). */
+export function summaryStart(s: GarminActivitySummary): Date | null {
+  if (!s.startTimeGMT) return null;
+  const d = new Date(s.startTimeGMT.replace(" ", "T") + (s.startTimeGMT.endsWith("Z") ? "" : "Z"));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Backfill: per batch zoveel activiteiten downloaden. Laag, om binnen Garmins limieten te blijven. */
+export const BACKFILL_PER_RUN = 15;
+/** Zover terug zoeken we maximaal (Garmin Connect bestaat sinds 2008). */
+const BACKFILL_FLOOR = "2005-01-01";
+
+export interface BackfillResult {
+  activities: NormalizedActivity[];
+  /** Nieuwe grens: alles vanaf hier is binnen. */
+  before: Date;
+  /** true = er is niets ouder meer bij Garmin. */
+  done: boolean;
+}
+
+/**
+ * Volledige geschiedenis in stukjes: zoek vanaf `before` terug in de tijd (nieuwste eerst), sla bekende
+ * activiteiten over en download er maximaal BACKFILL_PER_RUN. Oude .FIT-bestanden bewaren we niet
+ * (opslaglimiet); de tijdreeksen wel.
+ */
+export async function garminBackfill(
+  secret: string,
+  before: Date,
+  deps: GarminDeps,
+  perRun = BACKFILL_PER_RUN,
+): Promise<BackfillResult> {
+  const now = deps.now?.() ?? new Date();
+  const session = await openSession(secret, deps, now);
+  const todo: GarminActivitySummary[] = [];
+  let oldest = before;
+  let done = false;
+  // Hooguit 10 lijstpagina's per batch, zodat een batch nooit veel verzoeken doet.
+  for (let start = 0; todo.length < perRun && start < 10 * PAGE_SIZE; start += PAGE_SIZE) {
+    // Einddatum is een dag (inclusief): activiteiten van die dag die al binnen zijn, slaan we over.
+    const page = await session.search({ start, limit: PAGE_SIZE, startDate: BACKFILL_FLOOR, endDate: isoDate(before) });
+    const known = await deps.isKnown(page.map((p) => String(p.activityId)));
+    for (const s of page) {
+      const t = summaryStart(s);
+      if (t && t > before) continue; // nieuwer dan de grens: hoort bij de gewone sync
+      if (!known.has(String(s.activityId))) todo.push(s);
+      if (t && t < oldest) oldest = t;
+      if (todo.length >= perRun) break;
+    }
+    if (page.length < PAGE_SIZE) {
+      done = todo.length < perRun || page.indexOf(todo[todo.length - 1]) === page.length - 1;
+      break;
+    }
+  }
+  const activities: NormalizedActivity[] = [];
+  for (const s of todo) activities.push(await downloadActivity(session.client, s, { keepRawFile: false }));
+  return { activities, before: oldest, done };
+}
+
+export function garminConnector(deps: GarminDeps): Connector {
   return {
     providerId: "garmin",
     async fetchNew(secret, rawCursor): Promise<SyncResult> {
@@ -198,38 +307,17 @@ export function garminConnector(deps: {
         ? new Date(new Date(cursor.lastStart).getTime() - 24 * 3600 * 1000) // dag overlap
         : new Date(now.getTime() - INITIAL_DAYS * 24 * 3600 * 1000);
 
-      // Bewaard token hergebruiken; alleen een nieuw aanvragen als het (bijna) verlopen is.
-      const fresh = async () => {
-        const t = await obtainBearerToken(secret, deps.fetchFn, { retryDelayMs: deps.retryDelayMs });
-        const exp = tokenExpiry(t);
-        if (exp) await deps.tokenStore?.save(t, exp);
-        return t;
-      };
-      const cached = await deps.tokenStore?.get().catch(() => null);
-      const usable = cached?.expiresAt && cached.expiresAt.getTime() - now.getTime() > TOKEN_REFRESH_WINDOW_MS;
-      let fromCache = Boolean(usable);
-      const client = new GarminClient(usable ? cached!.token : await fresh(), deps.fetchFn);
+      const session = await openSession(secret, deps, now);
 
       // Alle samenvattingen sinds `since` ophalen (nieuwste eerst).
       const summaries: GarminActivitySummary[] = [];
       for (let start = 0; ; start += PAGE_SIZE) {
-        const query = {
+        const page = await session.search({
           start,
           limit: PAGE_SIZE,
           startDate: isoDate(since),
           endDate: isoDate(new Date(now.getTime() + 24 * 3600 * 1000)),
-        };
-        let page: GarminActivitySummary[];
-        try {
-          page = await client.searchActivities(query);
-        } catch (e) {
-          // Bewaard token kan eerder ongeldig worden (bv. ingetrokken): één keer met een nieuw token proberen.
-          if (!(fromCache && e instanceof GarminError && e.kind === "auth")) throw e;
-          fromCache = false;
-          await deps.tokenStore?.clear();
-          client.token = await fresh();
-          page = await client.searchActivities(query);
-        }
+        });
         summaries.push(...page);
         if (page.length < PAGE_SIZE) break;
       }
@@ -242,18 +330,7 @@ export function garminConnector(deps: {
         .slice(0, MAX_PER_RUN);
 
       const activities: NormalizedActivity[] = [];
-      for (const s of todo) {
-        const fit = extractFit(await client.downloadActivityZip(s.activityId));
-        const parsed = parseFit(fit);
-        activities.push({
-          ...parsed,
-          ...summaryOverrides(s),
-          sourceId: String(s.activityId),
-          name: s.activityName ?? parsed.name,
-          rawFile: { format: "fit", data: fit },
-          extra: { garminTypeKey: s.activityType?.typeKey },
-        });
-      }
+      for (const s of todo) activities.push(await downloadActivity(session.client, s, { keepRawFile: true }));
 
       const newest = [...activities].map((a) => a.startTime.toISOString()).sort().pop();
       const remaining = summaries.filter((s) => !known.has(String(s.activityId))).length - todo.length;

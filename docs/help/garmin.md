@@ -33,6 +33,30 @@ Binnen het uur komen je activiteiten van de **laatste 90 dagen** binnen. Wil je 
 - Rondje kijkt steeds een dag terug vanaf je laatst opgehaalde activiteit, zodat een activiteit die Garmin
   wat later verwerkt ook nog meekomt.
 
+## Oudere activiteiten: volledige geschiedenis importeren
+
+De gewone sync haalt de eerste keer de **laatste 90 dagen** op en daarna alleen wat **nieuwer** is. Daarom
+helpt "Nu ophalen" niet voor oudere activiteiten. Daarvoor is er een aparte knop:
+
+1. Ga naar [Instellingen → Koppelingen](/instellingen#koppelingen) en klik bij *Volledige geschiedenis* op
+   **Volledige geschiedenis importeren**. (Een beheerder kan dit ook voor jou starten bij Beheer.)
+2. Rondje haalt meteen de eerste 15 oudere activiteiten op, en daarna **elke 10 minuten 15 meer**, steeds verder
+   terug in de tijd. Je hoeft de pagina niet open te houden.
+3. Bij Instellingen zie je hoeveel er al binnen zijn en tot welke maand Rondje is. Als alles binnen is,
+   staat er *Klaar*.
+
+Hoe lang duurt het? Ongeveer **90 activiteiten per uur**: 500 activiteiten is zo'n 6 uur, 1.000 zo'n 11 uur.
+Het tempo is bewust rustig, zodat Garmin ons niet blokkeert. Vraagt Garmin toch om te wachten, dan pauzeert
+de import een uur en gaat daarna vanzelf verder.
+
+Goed om te weten:
+
+- Van oude activiteiten bewaren we de route, hartslag, snelheid en de rest, maar **niet het originele
+  .FIT-bestand** (dat staat nog steeds bij Garmin). Zo blijft de opslag binnen het gratis plan.
+  Daarom heeft een oude activiteit geen downloadknop voor het .FIT-bestand.
+- Je kunt de import later nog een keer starten ("Opnieuw controleren"); wat al binnen is wordt overgeslagen.
+- Beste prestaties, records en inzichten worden voor elke geïmporteerde activiteit meteen bijgewerkt.
+
 ## Wanneer druk je op Nu ophalen?
 
 Alleen als je niet tot het volgende hele uur wilt wachten:
@@ -54,7 +78,8 @@ verzoeken achter elkaar kan ertoe leiden dat Garmin je even blokkeert (zie Limie
 | Toegangstoken | 24 uur geldig (of korter als de sleutel eerder verloopt); geen refresh-tokens | Rondje vraagt ongeveer eens per 23 uur een nieuw token aan |
 | Aantal verzoeken | Garmin noemt geen vaste limiet, maar mag die altijd instellen of wijzigen | Bij te veel verzoeken kan Garmin vertragen, weigeren (429) of je toegang tijdelijk blokkeren, zonder waarschuwing |
 | Activiteiten per sync | 15 (eigen keuze in Rondje) | Rest volgt in de volgende uren |
-| Eerste keer | 90 dagen terug (eigen keuze in Rondje) | Oudere activiteiten komen niet automatisch mee |
+| Eerste keer | 90 dagen terug (eigen keuze in Rondje) | Oudere activiteiten via *Volledige geschiedenis importeren* |
+| Volledige geschiedenis | 15 activiteiten per 10 minuten (eigen keuze in Rondje) | Ongeveer 90 per uur; oude .FIT-bestanden worden niet bewaard |
 
 Wat Rondje per uur bij Garmin doet: één keer de lijst met recente activiteiten opvragen, en per nieuwe
 activiteit het .FIT-bestand downloaden. Je sleutel zelf werkt niet rechtstreeks: Rondje wisselt hem in voor een
@@ -122,6 +147,19 @@ Supabase-regio us-east-1 (zie *Voor ontwikkelaars*). Gaat het in Europa weer goe
    `_shared/store.ts` (tabellen `activities` en `activity_streams`, bestand in bucket `activity-files`).
 6. Elke run komt in `sync_runs`. De koppeling krijgt `last_synced_at`, `sync_cursor`, en bij fouten
    `last_error` (de tekst voor de gebruiker), `error_kind` en `error_count` (fouten op rij).
+
+**Volledige geschiedenis (backfill)**, zie [ADR 0016](../adr/0016-volledige-geschiedenis-zonder-fit.md)
+
+- Starten: RPC `request_garmin_backfill(p_user)` (eigen koppeling, of een ander als admin). Zet
+  `backfill_status = 'running'`, `backfill_before` = oudste activiteit (of nu), `backfill_count = 0`.
+- Cron `garmin-backfill` (minuut 2, 12, 22, …) roept `garmin-sync` aan met `{"mode":"backfill"}`. De functie
+  neemt koppelingen met `backfill_status = 'running'` en `backfill_next_at <= now()`. De knop in de app roept
+  dezelfde modus aan met de gebruikers-JWT (eerste batch meteen, eigen koppeling).
+- `garminBackfill` in `_shared/garmin.ts`: lijst met `endDate = backfill_before` (dag, inclusief), nieuwste
+  eerst, bekende overslaan, hooguit 15 downloaden en 10 lijstpagina's per batch. Nieuwe `backfill_before` =
+  oudste bekeken activiteit. Laatste (onvolle) pagina helemaal verwerkt = `done`.
+- Pauzes: 9 min na een batch, 60 na een 429, 30 na een andere fout; een 401/403 zet `backfill_status = 'paused'`.
+- Backfill-activiteiten krijgen geen `raw_file_path` (geen .FIT in opslag).
 
 **Foutsoorten** (`classifyStatus` in `supabase/functions/_shared/garmin.ts`)
 

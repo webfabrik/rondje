@@ -65,6 +65,21 @@ export async function adminListUsers(db: SupabaseClient) {
   return (data ?? []) as AdminUser[];
 }
 
+export interface AdminBackfill {
+  user_id: string;
+  first_activity_at: string | null;
+  backfill_status: "idle" | "running" | "done" | "paused";
+  backfill_before: string | null;
+  backfill_count: number;
+}
+
+/** Backfill-voortgang per gebruiker (alleen admins). Leeg als de functie (nog) niet bestaat. */
+export async function adminGarminBackfill(db: SupabaseClient) {
+  const { data, error } = await db.rpc("admin_garmin_backfill");
+  if (error) return [] as AdminBackfill[];
+  return (Array.isArray(data) ? data : []) as AdminBackfill[];
+}
+
 export async function adminSetRole(db: SupabaseClient, userId: string, role: Role) {
   const { error } = await db.rpc("admin_set_role", { p_user: userId, p_role: role });
   if (error) throw error;

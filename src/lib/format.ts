@@ -106,6 +106,11 @@ export function dateLong(iso: string): string {
   });
 }
 
+/** "september 2026" */
+export function monthYear(iso: string): string {
+  return new Date(iso).toLocaleString("nl-NL", { month: "long", year: "numeric", timeZone: "Europe/Amsterdam" });
+}
+
 /** "Vandaag", "Gisteren" of een korte datum. */
 export function relativeDay(iso: string, now = new Date()): string {
   const f = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Europe/Amsterdam" });

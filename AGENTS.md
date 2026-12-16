@@ -41,7 +41,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | --- | --- | --- |
 | Website | Next.js 16 (App Router, `cacheComponents`) in `src/`, op Vercel | Lees `node_modules/next/dist/docs/` bij twijfel: deze Next-versie wijkt af van je trainingsdata |
 | Database, auth, opslag | Supabase project `snqpcvavqmjlayvgomkq` (eu-central-1) | Postgres + PostGIS, Auth, Storage, Vault, pg_cron |
-| Connectors | Supabase Edge Functions in `supabase/functions/` | `garmin-sync` (elk uur), gedeelde code in `_shared/` |
+| Connectors | Supabase Edge Functions in `supabase/functions/` | `garmin-sync` (elk uur, en elke 10 min de backfill van de volledige geschiedenis), gedeelde code in `_shared/`. Draait in us-east-1 (`x-region`, ADR 0015) |
 | Beheeracties | Edge Function `admin-users` | Alles wat de service role nodig heeft (uitnodigen, blokkeren, verwijderen) |
 | Routebouwer | Browser → Valhalla (valhalla1.openstreetmap.de, geen sleutel), terugval OSRM. Geen serverfunctie | Logica `src/lib/route-editor.ts`, routers `src/lib/routers/`, UI `src/components/route-editor/` |
 
