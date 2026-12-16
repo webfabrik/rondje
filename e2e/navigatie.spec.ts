@@ -50,3 +50,10 @@ test("activiteiten houden marges na de routeplanner", async ({ page, isMobile })
   });
   expect(padding).toBeGreaterThan(0);
 });
+
+test("inzichten laden, ook zonder activiteiten", async ({ page }) => {
+  await login(page);
+  await page.goto("/inzichten");
+  await expect(page.getByRole("heading", { name: "Inzichten", level: 1 })).toBeVisible();
+  await expect(page.getByText("Nog geen inzichten")).toBeVisible();
+});
