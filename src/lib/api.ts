@@ -106,3 +106,64 @@ export async function rawFileUrl(db: SupabaseClient, path: string) {
   if (error) throw error;
   return data.signedUrl;
 }
+
+// ---------- Routes ----------
+
+export interface RouteItem {
+  id: string;
+  name: string;
+  description: string | null;
+  sport: "run" | "ride" | "walk" | "hike" | "other";
+  source: "activity" | "planner" | "generated" | "gpx";
+  activity_id: string | null;
+  distance_m: number | null;
+  elevation_gain_m: number | null;
+  elevation_loss_m: number | null;
+  created_at: string;
+}
+
+export interface RouteDetail extends RouteItem {
+  elevation_m: (number | null)[] | null;
+  geojson: { type: "LineString"; coordinates: [number, number][] };
+}
+
+const ROUTE_COLS = "id, name, description, sport, source, activity_id, distance_m, elevation_gain_m, elevation_loss_m, created_at";
+
+export async function listRoutes(db: SupabaseClient) {
+  const { data, error } = await db.from("routes").select(ROUTE_COLS).order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as RouteItem[];
+}
+
+export async function getRoute(db: SupabaseClient, id: string) {
+  const { data, error } = await db
+    .from("routes_geojson")
+    .select(`${ROUTE_COLS}, elevation_m, geojson`)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data as RouteDetail | null;
+}
+
+export async function routesForActivity(db: SupabaseClient, activityId: string) {
+  const { data, error } = await db.from("routes").select("id, name").eq("activity_id", activityId);
+  if (error) throw error;
+  return (data ?? []) as { id: string; name: string }[];
+}
+
+/** Sla de gereden lijn van een activiteit op als route. Geeft het route-id terug. */
+export async function createRouteFromActivity(db: SupabaseClient, activityId: string, name?: string) {
+  const { data, error } = await db.rpc("create_route_from_activity", { p_activity: activityId, p_name: name ?? null });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function renameRoute(db: SupabaseClient, id: string, name: string) {
+  const { error } = await db.from("routes").update({ name }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteRoute(db: SupabaseClient, id: string) {
+  const { error } = await db.from("routes").delete().eq("id", id);
+  if (error) throw error;
+}
