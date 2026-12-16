@@ -2,9 +2,11 @@
  * admin-users: beheeracties die de service role nodig hebben. Alleen voor admins (profiles.role = 'admin').
  * - invite:     uitnodiging aanmaken en een eenmalige uitnodigingslink teruggeven
  * - login_link: eenmalige link waarmee een bestaande gebruiker een nieuw wachtwoord kiest
+ * - set_password: tijdelijk wachtwoord instellen (bevestigt ook het e-mailadres); werkt zonder link
  * - block:      gebruiker blokkeren of deblokkeren
  * - delete:     gebruiker en al zijn data verwijderen
- * De links gaan naar /auth/confirm op de site; de admin deelt ze zelf (mail, WhatsApp).
+ * De links gaan naar /auth/confirm op de site; de admin deelt ze zelf (mail, WhatsApp). Die pagina
+ * verzilvert het token pas na een klik, zodat een linkvoorbeeld de link niet opmaakt.
  */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
@@ -86,6 +88,14 @@ Deno.serve(async (req) => {
         const { data, error } = await db.auth.admin.generateLink({ type, email: u.user.email });
         if (error) throw error;
         return json({ ok: true, link: confirmLink(siteOrigin(body.redirectTo), data.properties.hashed_token, type) });
+      }
+      case "set_password": {
+        const id = String(body.userId);
+        const password = String(body.password ?? "");
+        if (password.length < 8) return json({ error: "wachtwoord moet minimaal 8 tekens hebben" }, 400);
+        const { error } = await db.auth.admin.updateUserById(id, { password, email_confirm: true });
+        if (error) throw error;
+        return json({ ok: true });
       }
       case "block": {
         const id = String(body.userId);

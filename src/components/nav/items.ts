@@ -47,17 +47,16 @@ export const ADMIN_ITEM: NavItem = {
   match: (p) => p.startsWith("/beheer"),
 };
 
+/** Paden die onder de tab "Jij" vallen (hub-pagina /jij met training, instellingen, help en beheer). */
+export const isYou = (p: string) =>
+  ["/jij", "/trainingsplan", "/instellingen", "/help", "/beheer"].some((x) => p === x || p.startsWith(x + "/"));
+
 export const TABS: NavItem[] = [
-  // Inzichten heeft geen eigen tab (max. 4); bereikbaar vanaf de activiteitenpagina.
-  { href: "/", label: "Activiteiten", icon: Activity, match: (p) => isActivities(p) || isInsights(p) },
+  // Kern van de app: activiteiten, routes en inzichten. De rest staat onder "Jij" (max. 4 tabs).
+  { href: "/", label: "Activiteiten", icon: Activity, match: isActivities },
   { href: "/routes", label: "Routes", icon: Route, match: (p) => p.startsWith("/routes") },
-  { href: "/trainingsplan", label: "Training", icon: CalendarDays, match: (p) => p.startsWith("/trainingsplan") },
-  {
-    href: "/instellingen",
-    label: "Jij",
-    icon: User,
-    match: (p) => p.startsWith("/instellingen") || p.startsWith("/beheer") || p.startsWith("/help"),
-  },
+  { href: "/inzichten", label: "Inzichten", icon: ChartNoAxesCombined, match: isInsights },
+  { href: "/jij", label: "Jij", icon: User, match: isYou },
 ];
 
 export type NavSet = "main" | "account" | "account-admin" | "tabs";

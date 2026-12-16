@@ -6,7 +6,7 @@ order: 20
 
 # Inzichten, records en highlights
 
-Op **Inzichten** (zijbalk, of op mobiel via *Alle inzichten* bij *Deze week*) zie je in één oogopslag hoe je
+Op **Inzichten** (zijbalk, of op mobiel de tab *Inzichten*) zie je in één oogopslag hoe je
 ervoor staat. Alles wordt automatisch bijgehouden zodra je activiteiten binnenkomen.
 
 ## Wat staat er op de pagina?

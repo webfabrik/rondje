@@ -73,6 +73,7 @@ export async function adminSetRole(db: SupabaseClient, userId: string, role: Rol
 export type AdminAction =
   | { action: "invite"; email: string; role: Role; redirectTo: string }
   | { action: "login_link"; userId: string; redirectTo: string }
+  | { action: "set_password"; userId: string; password: string }
   | { action: "block"; userId: string; blocked: boolean }
   | { action: "delete"; userId: string };
 

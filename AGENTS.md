@@ -85,6 +85,9 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 - Een admin nodigt uit op `/beheer`. De functie `admin-users` maakt een eenmalige link
   (`/auth/confirm?token_hash=…&type=invite`) die de admin zelf deelt; daarna kiest de gebruiker op `/welkom`
   naam en wachtwoord. Zo hangt het niet af van Supabase-mailtemplates.
+- **`/auth/confirm` verifieert nooit bij een GET**: het is een pagina met een knop (Server Action `redeemLink`),
+  want WhatsApp-previews en mailscanners openen links en maken eenmalige tokens anders op. Terugval: admin
+  stelt een tijdelijk wachtwoord in (`set_password`). Zie `docs/help/account.md`.
 - `/auth/callback` wisselt `?code=` in (wachtwoord-vergeten-mail) en volgt `next`.
 - De eerste gebruiker is automatisch admin. Er blijft altijd minstens één admin.
 
@@ -97,7 +100,8 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 - Gedeelde componenten: `components/ui/PageHeader.tsx` (`PageHeader`, `EmptyState`, `Loading`),
   `components/ui/SportIcon.tsx`, iconen uit `lucide-react`.
 - Navigatie op één plek: `src/components/nav/items.ts`. Desktop: vaste zijbalk links. Mobiel: kopbalk en
-  maximaal 4 tabs onderin (Activiteiten, Routes, Training, Jij). Beheer staat bij Jij/Instellingen.
+  maximaal 4 tabs onderin (Activiteiten, Routes, Inzichten, Jij). `/jij` is de verzamelpagina met
+  Trainingsplan, Route plannen, Instellingen, Help en Beheer.
 - Routing: per stuk tussen twee punten (`LegRouter`), direct vanuit de browser, met `LegCache`.
   Nieuwe router = nieuw bestand in `src/lib/routers/` dat een `LegRouter` exporteert; koppelen in
   `getCache()` van `RouteEditor.tsx`. Geen Vercel-functies voor routing (Hobby-limieten).
@@ -119,5 +123,5 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 ## Pagina's
 
 `/` activiteiten (met routelijntje en highlights) · `/inzichten` totalen, trend, vorm, records, mijlpalen · `/activiteit/[id]` detail (kaart gekoppeld aan grafieken, splits, zones, beste prestaties) ·
-`/routes`, `/routes/[id]`, `/routes/plannen` · `/trainingsplan` · `/instellingen` (profiel, eenheden, hartslag,
-koppelingen, account) · `/help`, `/help/[onderwerp]` · `/beheer` (alleen admins) · `/login`, `/welkom`.
+`/routes`, `/routes/[id]`, `/routes/plannen` · `/trainingsplan` · `/jij` (mobiele verzamelpagina) · `/instellingen` (profiel, eenheden, hartslag,
+koppelingen, account) · `/help`, `/help/[onderwerp]` · `/beheer` (alleen admins) · `/login`, `/welkom`, `/auth/confirm` (knop die een eenmalige link verzilvert).

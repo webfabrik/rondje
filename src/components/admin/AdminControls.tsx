@@ -1,39 +1,56 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, Check, Copy, KeyRound, Mail, MessageCircle, Trash2, UserPlus } from "lucide-react";
+import { Ban, Check, Copy, KeyRound, LockKeyhole, Mail, MessageCircle, Trash2, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { adminAction, adminSetRole, type Role } from "@/lib/profile-api";
 import { APP_NAME } from "@/config";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** Goed over te typen tijdelijk wachtwoord (geen 0/O, 1/l/I). */
+function tempPassword(length = 12) {
+  const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint32Array(length));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+}
+
+function CopyButton({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn btn-secondary"
+      onClick={async () => {
+        await navigator.clipboard.writeText(value);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+    >
+      {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+      <span className="hidden sm:inline">{copied ? "Gekopieerd" : "Kopiëren"}</span>
+    </button>
+  );
+}
+
 /** Link tonen met kopiëren, mailen en WhatsApp. */
 function ShareLink({ link, email, kind }: { link: string; email?: string; kind: "invite" | "login" }) {
-  const [copied, setCopied] = useState(false);
   const text =
     kind === "invite"
-      ? `Je bent uitgenodigd voor ${APP_NAME}! Via deze link maak je je account aan: ${link}`
+      ? `Je bent uitgenodigd voor ${APP_NAME}! Open deze link en druk op "Account activeren": ${link}`
       : `Hier is je link om in te loggen bij ${APP_NAME} en een nieuw wachtwoord te kiezen: ${link}`;
   return (
     <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
       <p className="mb-2 text-sm font-medium text-emerald-900">
         {kind === "invite" ? "Uitnodiging klaar." : "Inloglink klaar."} Deel deze link; hij werkt één keer.
       </p>
+      <p className="mb-2 text-xs text-emerald-800">
+        De link opent eerst een pagina met een knop, dus een voorbeeldje in WhatsApp maakt hem niet ongeldig. Hij is
+        beperkt geldig (standaard 1 uur). Lukt het niet, stel dan een tijdelijk wachtwoord in.
+      </p>
       <div className="flex gap-2">
         <input readOnly value={link} className="input font-mono text-xs" onFocus={(e) => e.target.select()} />
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={async () => {
-            await navigator.clipboard.writeText(link);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-          }}
-        >
-          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-          <span className="hidden sm:inline">{copied ? "Gekopieerd" : "Kopiëren"}</span>
-        </button>
+        <CopyButton value={link} />
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <a
@@ -106,6 +123,8 @@ export function UserActions({ user }: { user: { id: string; name: string; role: 
   const [err, setErr] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pw, setPw] = useState<string | null>(null);
+  const [pwDone, setPwDone] = useState(false);
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -149,6 +168,17 @@ export function UserActions({ user }: { user: { id: string; name: string; role: 
         <button
           disabled={busy}
           className="btn btn-secondary btn-sm"
+          onClick={() => {
+            setPw(pw === null ? tempPassword() : null);
+            setPwDone(false);
+          }}
+          title="Tijdelijk wachtwoord instellen, zonder link"
+        >
+          <LockKeyhole className="size-3.5" /> Wachtwoord
+        </button>
+        <button
+          disabled={busy}
+          className="btn btn-secondary btn-sm"
           onClick={() => run(() => adminAction(db(), { action: "block", userId: user.id, blocked: !user.blocked }))}
         >
           <Ban className="size-3.5" /> {user.blocked ? "Deblokkeren" : "Blokkeren"}
@@ -177,6 +207,46 @@ export function UserActions({ user }: { user: { id: string; name: string; role: 
       )}
       {err && <p className="text-xs text-red-700">{err}</p>}
       {link && <ShareLink link={link} kind={user.pending ? "invite" : "login"} />}
+      {pw !== null && (
+        <form
+          className="mt-1 w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 md:max-w-md"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(async () => {
+              await adminAction(db(), { action: "set_password", userId: user.id, password: pw });
+              setPwDone(true);
+            });
+          }}
+        >
+          <label className="label" htmlFor={`pw-${user.id}`}>
+            Tijdelijk wachtwoord voor {user.name}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id={`pw-${user.id}`}
+              value={pw}
+              minLength={8}
+              required
+              onChange={(e) => {
+                setPw(e.target.value);
+                setPwDone(false);
+              }}
+              className="input font-mono text-sm"
+              autoComplete="off"
+            />
+            {pwDone ? <CopyButton value={pw} /> : (
+              <button disabled={busy} className="btn btn-primary">
+                Instellen
+              </button>
+            )}
+          </div>
+          <p className={`mt-2 text-xs ${pwDone ? "text-emerald-800" : "text-zinc-500"}`}>
+            {pwDone
+              ? `Ingesteld. Geef het wachtwoord door; ${user.name} logt in met het e-mailadres en kan het daarna wijzigen bij Instellingen.`
+              : "Werkt meteen en verloopt niet. Handig als een link niet aankomt of al gebruikt is."}
+          </p>
+        </form>
+      )}
     </div>
   );
 }
