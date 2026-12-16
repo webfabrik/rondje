@@ -5,7 +5,8 @@ import { Activity, AlertTriangle, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { adminGarminBackfill, adminListUsers, displayName, getMyProfile } from "@/lib/profile-api";
 import { dateTime, monthYear, relativeDay } from "@/lib/format";
-import { GarminBackfillButton, backfillText } from "@/components/GarminBackfill";
+import { GarminBackfillButton } from "@/components/GarminBackfill";
+import { backfillText } from "@/lib/backfill";
 import { InviteForm, UserActions } from "@/components/admin/AdminControls";
 import { Loading, PageHeader } from "@/components/ui/PageHeader";
 

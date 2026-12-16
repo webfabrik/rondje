@@ -45,6 +45,10 @@ test.describe("navigatie", () => {
     await page.goto("/instellingen");
     await expect(page.getByRole("heading", { name: "Instellingen", level: 1 })).toBeVisible();
     await expect(page.getByText("test@rondje.local").first()).toBeVisible();
+    // Regressie (PR 25): de voortgangstekst wordt server-side gemaakt; een helper uit een
+    // 'use client'-bestand liet deze pagina crashen.
+    await expect(page.getByText(/Bezig: 42 activiteiten toegevoegd/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Bezig met importeren/ })).toBeVisible();
   });
 });
 
