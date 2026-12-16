@@ -23,6 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/routes" className="text-sm text-zinc-600 hover:text-zinc-900">
               Routes
             </Link>
+            <Link href="/routes/plannen" className="text-sm text-zinc-600 hover:text-zinc-900">
+              Route plannen
+            </Link>
             <Link href="/instellingen" className="text-sm text-zinc-600 hover:text-zinc-900">
               Koppelingen
             </Link>
