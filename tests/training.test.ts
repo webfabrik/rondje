@@ -46,7 +46,14 @@ test("fietsplan met 4 trainingen per week, afstanden in stappen van 5 km", () =>
 
 test("te korte periode geeft een nette fout", () => {
   assert.throws(
-    () => generatePlan({ sport: "run", goalDistanceM: 10_000, startDate: "2027-01-01", goalDate: "2027-01-03", sessionsPerWeek: 3 }),
+    () =>
+      generatePlan({
+        sport: "run",
+        goalDistanceM: 10_000,
+        startDate: "2027-01-01",
+        goalDate: "2027-01-03",
+        sessionsPerWeek: 3,
+      }),
     /minstens een week/,
   );
 });
@@ -66,4 +73,46 @@ test("matchWorkouts koppelt op dag en sport, handmatige koppeling gaat voor", ()
   assert.equal(m.get("w1")?.id, "a1");
   assert.equal(m.has("w2"), false, "fietsrit telt niet voor een looptraining");
   assert.equal(m.get("w3")?.id, "a9");
+});
+
+test("fitnessFromHistory en schema dat begint bij je huidige vorm", async () => {
+  const { fitnessFromHistory, suggestedSessions } = await import("../src/lib/training.ts");
+  const acts = [
+    { sport: "run", start_time: "2027-01-02T08:00:00Z", distance_m: 14_000 },
+    { sport: "run", start_time: "2026-12-29T08:00:00Z", distance_m: 8_000 },
+    { sport: "run", start_time: "2026-12-26T08:00:00Z", distance_m: 12_000 },
+    { sport: "run", start_time: "2026-12-22T08:00:00Z", distance_m: 8_000 },
+    { sport: "ride", start_time: "2027-01-01T08:00:00Z", distance_m: 80_000 },
+    { sport: "run", start_time: "2026-09-01T08:00:00Z", distance_m: 30_000 }, // te oud
+  ];
+  const f = fitnessFromHistory(acts, "run", "2027-01-04");
+  assert.equal(f.count, 4);
+  assert.equal(f.longestM, 14_000);
+  assert.equal(f.weeklyDistanceM, 42_000 / 4);
+  assert.equal(suggestedSessions(f), 3);
+
+  const plan = generatePlan({
+    sport: "run",
+    goalDistanceM: 21_100,
+    startDate: "2027-01-04",
+    goalDate: "2027-03-14",
+    sessionsPerWeek: 3,
+    current: f,
+  });
+  const longs = plan.filter((w) => w.kind === "long").map((w) => w.distance_m!);
+  assert.equal(longs[0], 14_000, "eerste lange duur = huidige langste");
+  for (let i = 1; i < longs.length; i++)
+    assert.ok(longs[i] <= Math.max(...longs.slice(0, i)) * 1.12 + 500, "max ~10% per week boven het eerdere maximum");
+});
+
+test("suggestRoute kiest een route van dezelfde sport binnen 15%", async () => {
+  const { suggestRoute } = await import("../src/lib/training.ts");
+  const routes = [
+    { id: "r1", name: "Rondje bos", sport: "run", distance_m: 10_400 },
+    { id: "r2", name: "Fiets", sport: "ride", distance_m: 10_000 },
+    { id: "r3", name: "Lang", sport: "run", distance_m: 16_000 },
+  ];
+  assert.equal(suggestRoute(routes, "run", 10_000)?.id, "r1");
+  assert.equal(suggestRoute(routes, "run", 13_000), null);
+  assert.equal(suggestRoute(routes, "ride", 11_000)?.id, "r2");
 });

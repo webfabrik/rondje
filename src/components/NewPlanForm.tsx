@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { createPlan } from "@/lib/training-api";
-import { generatePlan, type PlanSport } from "@/lib/training";
+import { generatePlan, suggestedSessions, type Fitness, type PlanSport } from "@/lib/training";
+import { km } from "@/lib/format";
 
 const PRESETS: Record<PlanSport, { label: string; km: number }[]> = {
   run: [
@@ -19,7 +20,7 @@ const PRESETS: Record<PlanSport, { label: string; km: number }[]> = {
   ],
 };
 
-export function NewPlanForm({ today }: { today: string }) {
+export function NewPlanForm({ today, fitness }: { today: string; fitness: Record<PlanSport, Fitness> }) {
   const router = useRouter();
   const [sport, setSport] = useState<PlanSport>("run");
   const [name, setName] = useState("");
@@ -28,7 +29,10 @@ export function NewPlanForm({ today }: { today: string }) {
   const [goalDate, setGoalDate] = useState("");
   const [startDate, setStartDate] = useState(today);
   const [fill, setFill] = useState(true);
-  const [sessions, setSessions] = useState<3 | 4>(3);
+  const [sessions, setSessions] = useState<3 | 4>(suggestedSessions(fitness.run));
+  const [useHistory, setUseHistory] = useState(true);
+  const f = fitness[sport];
+  const hasHistory = f.count >= 3;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -40,7 +44,14 @@ export function NewPlanForm({ today }: { today: string }) {
       const goalDistanceM = goalKm ? Number(goalKm.replace(",", ".")) * 1000 : null;
       const workouts =
         fill && goalDate && goalDistanceM
-          ? generatePlan({ sport, goalDistanceM, goalDate, startDate, sessionsPerWeek: sessions })
+          ? generatePlan({
+              sport,
+              goalDistanceM,
+              goalDate,
+              startDate,
+              sessionsPerWeek: sessions,
+              current: useHistory && hasHistory ? f : null,
+            })
           : [];
       const id = await createPlan(
         createClient(),
@@ -74,6 +85,7 @@ export function NewPlanForm({ today }: { today: string }) {
             const s = e.target.value as PlanSport;
             setSport(s);
             setGoalKm(String(PRESETS[s][s === "run" ? 1 : 0].km));
+            setSessions(suggestedSessions(fitness[s]));
           }}
         >
           <option value="run">🏃 Hardlopen</option>
@@ -82,7 +94,12 @@ export function NewPlanForm({ today }: { today: string }) {
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Doel of evenement
-        <input className={input} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="bv. Halve van Utrecht" />
+        <input
+          className={input}
+          value={goal}
+          onChange={(e) => setGoal(e.target.value)}
+          placeholder="bv. Halve van Utrecht"
+        />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Doelafstand (km)
@@ -106,17 +123,51 @@ export function NewPlanForm({ today }: { today: string }) {
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Start op
-        <input type="date" required className={input} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+        <input
+          type="date"
+          required
+          className={input}
+          value={startDate}
+          onChange={(e) => setStartDate(e.target.value)}
+        />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Naam van het plan (optioneel)
-        <input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="wordt anders je doel" />
+        <input
+          className={input}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="wordt anders je doel"
+        />
       </label>
       <div className="flex flex-col gap-2 text-sm sm:col-span-2">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} />
-          Vul een standaardschema in (opbouw naar je doelafstand op de doeldatum, daarna zelf aan te passen)
+          Stel een schema voor (opbouw naar je doelafstand op de doeldatum, daarna zelf aan te passen)
         </label>
+        {fill && (
+          <div className="ml-6 rounded-md bg-zinc-50 p-3 text-xs text-zinc-700">
+            {hasHistory ? (
+              <>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={useHistory} onChange={(e) => setUseHistory(e.target.checked)} />
+                  Baseer het op mijn activiteiten
+                </label>
+                <p className="mt-1">
+                  Laatste weken: gemiddeld {km(f.weeklyDistanceM)} per week,{" "}
+                  {f.sessionsPerWeek.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} keer per week, langste{" "}
+                  {km(f.longestM)}. Het schema begint bij je langste training van nu en bouwt hoogstens zo’n 10% per
+                  week op.
+                </p>
+              </>
+            ) : (
+              <p>
+                Te weinig {sport === "run" ? "loop" : "fiets"}activiteiten in de laatste 8 weken om je vorm te bepalen,
+                dus het schema begint met standaardwaarden.
+              </p>
+            )}
+          </div>
+        )}
         {fill && (
           <label className="flex items-center gap-2 pl-6">
             Trainingen per week
@@ -126,10 +177,15 @@ export function NewPlanForm({ today }: { today: string }) {
             </select>
           </label>
         )}
-        {fill && !goalDate && <p className="pl-6 text-xs text-zinc-500">Kies een doeldatum om het schema te laten invullen.</p>}
+        {fill && !goalDate && (
+          <p className="pl-6 text-xs text-zinc-500">Kies een doeldatum om het schema te laten invullen.</p>
+        )}
       </div>
       <div className="sm:col-span-2">
-        <button disabled={busy} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+        <button
+          disabled={busy}
+          className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        >
           {busy ? "Bezig…" : "Plan maken"}
         </button>
         {msg && <p className="mt-2 text-sm text-red-700">{msg}</p>}

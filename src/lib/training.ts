@@ -39,6 +39,19 @@ export interface GenerateInput {
   goalDate: string; // YYYY-MM-DD
   startDate: string; // YYYY-MM-DD
   sessionsPerWeek: 3 | 4;
+  /** Huidige vorm uit de activiteitengeschiedenis; zonder dit gelden standaardwaarden. */
+  current?: Fitness | null;
+}
+
+export interface Fitness {
+  /** Gemiddelde afstand per week over de laatste 4 weken. */
+  weeklyDistanceM: number;
+  /** Langste training in de laatste 6 weken. */
+  longestM: number;
+  /** Gemiddeld aantal trainingen per week over de laatste 4 weken. */
+  sessionsPerWeek: number;
+  /** Aantal activiteiten in de laatste 8 weken. */
+  count: number;
 }
 
 // ---------- datums (als YYYY-MM-DD, rekenen in UTC om tijdzoneproblemen te voorkomen)
@@ -92,7 +105,10 @@ export function generatePlan(input: GenerateInput): NewWorkout[] {
   const firstWeek = weekStart(startDate);
   const weeks = Math.min(30, Math.floor(daysBetween(firstWeek, weekStart(goalDate)) / 7) + 1);
   const peak = peakLong(sport, goal);
-  const start = Math.min(peak * 0.6, sport === "run" ? Math.max(goal * 0.5, 5_000) : goal * 0.5);
+  const defaultStart = Math.min(peak * 0.6, sport === "run" ? Math.max(goal * 0.5, 5_000) : goal * 0.5);
+  // Met geschiedenis: begin bij je huidige langste training (niet boven 90% van de piek).
+  const cur = input.current;
+  const start = cur && cur.count >= 3 && cur.longestM > 0 ? Math.min(cur.longestM, peak * 0.9) : defaultStart;
   const buildWeeks = Math.max(1, weeks - 2); // laatste twee weken: afbouwen
 
   const out: NewWorkout[] = [];
@@ -105,6 +121,8 @@ export function generatePlan(input: GenerateInput): NewWorkout[] {
     const isRaceWeek = i === weeks - 1;
     const isTaper = i === weeks - 2 && weeks > 2;
     let long = buildWeeks > 1 ? start + ((peak - start) * Math.min(i, buildWeeks - 1)) / (buildWeeks - 1) : peak;
+    // Niet sneller opbouwen dan ongeveer 10% per week.
+    long = Math.min(long, Math.max(start, peak * 0.5) * 1.1 ** i);
     if (!isTaper && !isRaceWeek && i % 4 === 3) long *= 0.8; // lichtere week
     if (isTaper) long = peak * 0.6;
     if (isRaceWeek) long = peak * 0.4;
@@ -148,9 +166,14 @@ export function generatePlan(input: GenerateInput): NewWorkout[] {
 
     const sunday = addDays(mon, 6);
     if (isRaceWeek) {
-      add({ ...workout(goalDate, "race", goal, "Doel! Rustig beginnen, gelijkmatig verdelen."), title: KIND_LABEL.race });
+      add({
+        ...workout(goalDate, "race", goal, "Doel! Rustig beginnen, gelijkmatig verdelen."),
+        title: KIND_LABEL.race,
+      });
     } else {
-      add(workout(sport === "ride" ? addDays(mon, 5) : sunday, "long", round(long, step), "Lange duur in rustig tempo."));
+      add(
+        workout(sport === "ride" ? addDays(mon, 5) : sunday, "long", round(long, step), "Lange duur in rustig tempo."),
+      );
     }
   }
 
@@ -166,6 +189,60 @@ export function generatePlan(input: GenerateInput): NewWorkout[] {
 
 function workout(date: string, kind: WorkoutKind, distance_m: number, notes: string): NewWorkout {
   return { date, kind, title: KIND_LABEL[kind], distance_m, duration_s: null, notes };
+}
+
+// ---------- huidige vorm uit de geschiedenis
+
+export interface HistoryActivity {
+  sport: string;
+  start_time: string;
+  distance_m: number | null;
+}
+
+/** Huidige vorm voor één sport, uitgaande van de activiteiten van de laatste 8 weken. */
+export function fitnessFromHistory(activities: HistoryActivity[], sport: PlanSport, today: string): Fitness {
+  const recent = activities.filter((a) => {
+    if (a.sport !== sport || !a.distance_m) return false;
+    const ago = daysBetween(localDate(a.start_time), today);
+    return ago >= 0 && ago < 56;
+  });
+  const daysAgo = (a: HistoryActivity) => daysBetween(localDate(a.start_time), today);
+  const last4 = recent.filter((a) => daysAgo(a) < 28);
+  const last6 = recent.filter((a) => daysAgo(a) < 42);
+  return {
+    weeklyDistanceM: last4.reduce((s, a) => s + (a.distance_m ?? 0), 0) / 4,
+    longestM: Math.max(0, ...last6.map((a) => a.distance_m ?? 0)),
+    sessionsPerWeek: last4.length / 4,
+    count: recent.length,
+  };
+}
+
+/** Aantal trainingen per week om voor te stellen: wat je nu doet, maar minstens 3 en hoogstens 4. */
+export function suggestedSessions(f: Fitness | null | undefined): 3 | 4 {
+  return f && f.sessionsPerWeek >= 3.5 ? 4 : 3;
+}
+
+// ---------- routes bij trainingen
+
+export interface RouteOption {
+  id: string;
+  name: string;
+  sport: string;
+  distance_m: number | null;
+}
+
+/** Opgeslagen routes van dezelfde sport, de best passende afstand eerst. */
+export function routesByFit<R extends RouteOption>(routes: R[], sport: PlanSport, distanceM: number | null): R[] {
+  const same = routes.filter((r) => r.sport === sport && r.distance_m);
+  if (!distanceM) return same;
+  return [...same].sort((a, b) => Math.abs(a.distance_m! - distanceM) - Math.abs(b.distance_m! - distanceM));
+}
+
+/** Route die binnen 15% van de geplande afstand ligt, of null. */
+export function suggestRoute<R extends RouteOption>(routes: R[], sport: PlanSport, distanceM: number | null): R | null {
+  if (!distanceM) return null;
+  const best = routesByFit(routes, sport, distanceM)[0];
+  return best && Math.abs(best.distance_m! - distanceM) <= distanceM * 0.15 ? best : null;
 }
 
 // ---------- koppelen aan activiteiten

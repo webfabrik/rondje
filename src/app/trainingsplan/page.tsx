@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { listPlans } from "@/lib/training-api";
+import { listPlans, recentActivities } from "@/lib/training-api";
 import { SPORT_ICON, km } from "@/lib/format";
 import { NewPlanForm } from "@/components/NewPlanForm";
-import { formatDay, localDate } from "@/lib/training";
+import { fitnessFromHistory, formatDay, localDate } from "@/lib/training";
 
 export default function PlansPage() {
   return (
@@ -18,8 +18,10 @@ export default function PlansPage() {
 }
 
 async function Plans() {
-  const plans = await listPlans(await createClient());
+  const db = await createClient();
+  const [plans, history] = await Promise.all([listPlans(db), recentActivities(db)]);
   const today = localDate(new Date().toISOString());
+  const fitness = { run: fitnessFromHistory(history, "run", today), ride: fitnessFromHistory(history, "ride", today) };
   return (
     <>
       {plans.length === 0 ? (
@@ -45,7 +47,7 @@ async function Plans() {
           ))}
         </ul>
       )}
-      <NewPlanForm today={today} />
+      <NewPlanForm today={today} fitness={fitness} />
     </>
   );
 }

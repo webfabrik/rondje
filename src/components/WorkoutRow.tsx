@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { addWorkouts, deleteWorkout, updateWorkout, type PlannedWorkout } from "@/lib/training-api";
-import { KIND_COLOR, KIND_LABEL, formatDay, type WorkoutKind } from "@/lib/training";
+import { KIND_COLOR, KIND_LABEL, formatDay, type PlanSport, type RouteOption, type WorkoutKind } from "@/lib/training";
 import { km } from "@/lib/format";
 
 export interface MatchedActivity {
@@ -22,7 +22,13 @@ function WorkoutFields({
   saveLabel,
 }: {
   initial: { date: string; kind: WorkoutKind; distance_m: number | null; notes: string | null };
-  onSave: (v: { date: string; kind: WorkoutKind; title: string; distance_m: number | null; notes: string | null }) => Promise<void>;
+  onSave: (v: {
+    date: string;
+    kind: WorkoutKind;
+    title: string;
+    distance_m: number | null;
+    notes: string | null;
+  }) => Promise<void>;
   onCancel?: () => void;
   saveLabel: string;
 }) {
@@ -61,9 +67,23 @@ function WorkoutFields({
           </option>
         ))}
       </select>
-      <input className={`${input} w-20`} inputMode="decimal" placeholder="km" value={dist} onChange={(e) => setDist(e.target.value)} />
-      <input className={`${input} min-w-40 flex-1`} placeholder="Omschrijving" value={notes} onChange={(e) => setNotes(e.target.value)} />
-      <button disabled={busy} className="rounded-md bg-orange-600 px-3 py-1 text-sm font-medium text-white disabled:opacity-50">
+      <input
+        className={`${input} w-20`}
+        inputMode="decimal"
+        placeholder="km"
+        value={dist}
+        onChange={(e) => setDist(e.target.value)}
+      />
+      <input
+        className={`${input} min-w-40 flex-1`}
+        placeholder="Omschrijving"
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+      />
+      <button
+        disabled={busy}
+        className="rounded-md bg-orange-600 px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
+      >
         {saveLabel}
       </button>
       {onCancel && (
@@ -76,14 +96,87 @@ function WorkoutFields({
   );
 }
 
+export interface RouteChoice {
+  sport: PlanSport;
+  linked: RouteOption | null;
+  suggestion: RouteOption | null;
+  options: RouteOption[]; // best passende eerst
+}
+
+function RouteLine({
+  w,
+  routes,
+  onChange,
+}: {
+  w: PlannedWorkout;
+  routes: RouteChoice;
+  onChange: (id: string | null) => void;
+}) {
+  const kmLabel = (r: RouteOption) => `${r.name} (${km(r.distance_m)})`;
+  if (routes.linked)
+    return (
+      <div className="flex w-full flex-wrap items-center gap-2 pl-9 text-xs text-zinc-600">
+        🗺️ Route:{" "}
+        <Link href={`/routes/${routes.linked.id}`} className="text-orange-700 underline">
+          {kmLabel(routes.linked)}
+        </Link>
+        <button onClick={() => onChange(null)} className="underline">
+          ontkoppelen
+        </button>
+      </div>
+    );
+  const planKm = w.distance_m ? Math.round(w.distance_m / 100) / 10 : null;
+  const plannerHref = `/routes/plannen?${new URLSearchParams({
+    ...(planKm ? { km: String(planKm) } : {}),
+    sport: routes.sport,
+    workout: w.id,
+  })}`;
+  return (
+    <div className="flex w-full flex-wrap items-center gap-2 pl-9 text-xs text-zinc-600">
+      🗺️
+      {routes.suggestion && (
+        <>
+          Voorstel:{" "}
+          <Link href={`/routes/${routes.suggestion.id}`} className="underline">
+            {kmLabel(routes.suggestion)}
+          </Link>
+          <button onClick={() => onChange(routes.suggestion!.id)} className="font-medium text-orange-700 underline">
+            koppelen
+          </button>
+          <span className="text-zinc-300">|</span>
+        </>
+      )}
+      {routes.options.length > 0 && (
+        <select
+          className="rounded border border-zinc-200 bg-white px-1 py-0.5"
+          value=""
+          onChange={(e) => e.target.value && onChange(e.target.value)}
+        >
+          <option value="">Kies een route…</option>
+          {routes.options.map((r) => (
+            <option key={r.id} value={r.id}>
+              {kmLabel(r)}
+            </option>
+          ))}
+        </select>
+      )}
+      <Link href={plannerHref} className="underline">
+        {planKm ? `plan een rondje van ${String(planKm).replace(".", ",")} km` : "plan een route"}
+      </Link>
+    </div>
+  );
+}
+
 export function WorkoutRow({
   workout: w,
   match,
   today,
+  routes,
 }: {
   workout: PlannedWorkout;
   match: MatchedActivity | null;
   today: string;
+  routes: RouteChoice;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -128,8 +221,12 @@ export function WorkoutRow({
         {done ? "✓" : ""}
       </button>
       <span className="w-24 shrink-0 text-zinc-600">{formatDay(w.date)}</span>
-      <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium ${KIND_COLOR[w.kind]}`}>{KIND_LABEL[w.kind]}</span>
-      <span className="w-16 shrink-0 text-right font-medium">{w.distance_m != null ? km(w.distance_m).replace(",00", "") : ""}</span>
+      <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium ${KIND_COLOR[w.kind]}`}>
+        {KIND_LABEL[w.kind]}
+      </span>
+      <span className="w-16 shrink-0 text-right font-medium">
+        {w.distance_m != null ? km(w.distance_m).replace(",00", "") : ""}
+      </span>
       <span className="min-w-0 flex-1 text-zinc-600">
         {w.notes}
         {match && (
@@ -150,6 +247,13 @@ export function WorkoutRow({
           Verwijderen
         </button>
       </span>
+      {w.kind !== "rest" && !(done && !routes.linked) && (
+        <RouteLine
+          w={w}
+          routes={routes}
+          onChange={(id) => run(() => updateWorkout(createClient(), w.id, { route_id: id }))}
+        />
+      )}
     </li>
   );
 }
@@ -159,7 +263,10 @@ export function AddWorkout({ planId, defaultDate }: { planId: string; defaultDat
   const [open, setOpen] = useState(false);
   if (!open)
     return (
-      <button onClick={() => setOpen(true)} className="self-start rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm">
+      <button
+        onClick={() => setOpen(true)}
+        className="self-start rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+      >
         + Training toevoegen
       </button>
     );

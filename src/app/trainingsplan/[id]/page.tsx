@@ -2,8 +2,17 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { activitiesBetween, getPlan, listWorkouts } from "@/lib/training-api";
-import { addDays, daysBetween, formatDay, localDate, matchWorkouts, weekStart } from "@/lib/training";
+import { activitiesBetween, getPlan, listRouteOptions, listWorkouts } from "@/lib/training-api";
+import {
+  addDays,
+  daysBetween,
+  formatDay,
+  localDate,
+  matchWorkouts,
+  routesByFit,
+  suggestRoute,
+  weekStart,
+} from "@/lib/training";
 import { SPORT_ICON, SPORT_LABEL, km } from "@/lib/format";
 import { AddWorkout, WorkoutRow, type MatchedActivity } from "@/components/WorkoutRow";
 import { DeletePlanButton } from "@/components/DeletePlanButton";
@@ -28,7 +37,8 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
 
   const first = workouts[0]?.date ?? plan.start_date;
   const last = workouts.at(-1)?.date ?? plan.goal_date ?? plan.start_date;
-  const activities = await activitiesBetween(db, first, last);
+  const [activities, routeOptions] = await Promise.all([activitiesBetween(db, first, last), listRouteOptions(db)]);
+  const routeById = new Map(routeOptions.map((r) => [r.id, r]));
   const matches = matchWorkouts(workouts, activities, plan.sport);
 
   // per week groeperen
@@ -66,7 +76,10 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Trainingen gedaan" value={`${done} / ${total}`} />
         {daysToGo != null && (
-          <Stat label="Tot het doel" value={daysToGo > 0 ? `${daysToGo} dagen` : daysToGo === 0 ? "Vandaag!" : "Voorbij"} />
+          <Stat
+            label="Tot het doel"
+            value={daysToGo > 0 ? `${daysToGo} dagen` : daysToGo === 0 ? "Vandaag!" : "Voorbij"}
+          />
         )}
         <Stat
           label="Gepland deze week"
@@ -74,18 +87,22 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
         />
       </div>
       <p className="text-xs text-zinc-500">
-        Een training wordt automatisch afgevinkt als er die dag een {SPORT_LABEL[plan.sport].toLowerCase()}-activiteit van
-        Garmin binnenkomt. Je kunt ook zelf afvinken.
+        Een training wordt automatisch afgevinkt als er die dag een {SPORT_LABEL[plan.sport].toLowerCase()}-activiteit
+        van Garmin binnenkomt. Je kunt ook zelf afvinken.
       </p>
 
-      {workouts.length === 0 && <p className="text-zinc-500">Nog geen trainingen in dit plan. Voeg ze hieronder toe.</p>}
+      {workouts.length === 0 && (
+        <p className="text-zinc-500">Nog geen trainingen in dit plan. Voeg ze hieronder toe.</p>
+      )}
 
       {[...weeks.entries()].map(([mon, ws], i) => {
         const planned = ws.reduce((s, w) => s + (w.distance_m ?? 0), 0);
         const actual = ws.reduce((s, w) => s + (matches.get(w.id)?.distance_m ?? 0), 0);
         return (
           <section key={mon} className="flex flex-col gap-2">
-            <h2 className={`flex items-baseline justify-between text-sm font-medium ${mon === thisWeek ? "text-orange-700" : ""}`}>
+            <h2
+              className={`flex items-baseline justify-between text-sm font-medium ${mon === thisWeek ? "text-orange-700" : ""}`}
+            >
               <span>
                 Week {i + 1} · {formatDay(mon)} – {formatDay(addDays(mon, 6))}
                 {mon === thisWeek && " · deze week"}
@@ -99,7 +116,13 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
               {ws.map((w) => {
                 const a = matches.get(w.id);
                 const m: MatchedActivity | null = a ? { id: a.id, name: a.name, distance_m: a.distance_m } : null;
-                return <WorkoutRow key={w.id} workout={w} match={m} today={today} />;
+                const routes = {
+                  sport: plan.sport,
+                  linked: w.route_id ? (routeById.get(w.route_id) ?? null) : null,
+                  suggestion: suggestRoute(routeOptions, plan.sport, w.distance_m),
+                  options: routesByFit(routeOptions, plan.sport, w.distance_m).slice(0, 10),
+                };
+                return <WorkoutRow key={w.id} workout={w} match={m} today={today} routes={routes} />;
               })}
             </ul>
           </section>
