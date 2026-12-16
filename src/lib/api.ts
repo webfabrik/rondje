@@ -18,6 +18,10 @@ export interface ActivityListItem {
 }
 
 export interface ActivityDetail extends ActivityListItem {
+  elevation_loss_m: number | null;
+  avg_speed_mps: number | null;
+  max_speed_mps: number | null;
+  normalized_power_w: number | null;
   max_heart_rate: number | null;
   avg_cadence: number | null;
   avg_power_w: number | null;
@@ -33,6 +37,9 @@ export interface Streams {
   distance_m: (number | null)[] | null;
   heart_rate: (number | null)[] | null;
   speed_mps: (number | null)[] | null;
+  cadence: (number | null)[] | null;
+  power_w: (number | null)[] | null;
+  temperature_c: (number | null)[] | null;
 }
 
 export interface Connection {
@@ -58,7 +65,9 @@ export async function listActivities(db: SupabaseClient, opts: { limit?: number;
 export async function getActivity(db: SupabaseClient, id: string) {
   const { data, error } = await db
     .from("activities")
-    .select(`${LIST_COLS}, max_heart_rate, avg_cadence, avg_power_w, calories, raw_file_path`)
+    .select(
+      `${LIST_COLS}, elevation_loss_m, avg_speed_mps, max_speed_mps, normalized_power_w, max_heart_rate, avg_cadence, avg_power_w, calories, raw_file_path`,
+    )
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -68,11 +77,24 @@ export async function getActivity(db: SupabaseClient, id: string) {
 export async function getStreams(db: SupabaseClient, activityId: string) {
   const { data, error } = await db
     .from("activity_streams")
-    .select("time_s, lat, lng, altitude_m, distance_m, heart_rate, speed_mps")
+    .select("time_s, lat, lng, altitude_m, distance_m, heart_rate, speed_mps, cadence, power_w, temperature_c")
     .eq("activity_id", activityId)
     .maybeSingle();
   if (error) throw error;
   return data as Streams | null;
+}
+
+/** Hoogste hartslag uit al je activiteiten (schatting van je max. hartslag als die niet is ingesteld). */
+export async function highestHeartRate(db: SupabaseClient) {
+  const { data, error } = await db
+    .from("activities")
+    .select("max_heart_rate")
+    .not("max_heart_rate", "is", null)
+    .order("max_heart_rate", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.max_heart_rate as number | undefined) ?? null;
 }
 
 export async function getConnections(db: SupabaseClient) {

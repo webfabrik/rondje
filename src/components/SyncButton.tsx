@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { syncGarminNow } from "@/lib/api";
 
@@ -29,9 +30,10 @@ export function SyncButton() {
       <button
         onClick={run}
         disabled={busy}
-        className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm hover:bg-zinc-100 disabled:opacity-50"
+        className="btn btn-secondary"
       >
-        {busy ? "Bezig met ophalen…" : "Nu ophalen bij Garmin"}
+        <RefreshCw className={`size-4 ${busy ? "animate-spin" : ""}`} />
+        {busy ? "Ophalen…" : "Nu ophalen"}
       </button>
       {msg && <span className="text-sm text-zinc-600">{msg}</span>}
     </div>

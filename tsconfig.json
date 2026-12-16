@@ -39,6 +39,7 @@
   ],
   "exclude": [
     "node_modules",
-    "supabase/functions/garmin-sync"
+    "supabase/functions/garmin-sync",
+    "supabase/functions/admin-users"
   ]
 }

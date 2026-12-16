@@ -41,7 +41,7 @@ export function SaveRouteButton({
           {existing.map((r, i) => (
             <span key={r.id}>
               {i > 0 && ", "}
-              <Link href={`/routes/${r.id}`} className="text-orange-700 underline">
+              <Link href={`/routes/${r.id}`} className="font-medium text-brand-700 underline">
                 {r.name}
               </Link>
             </span>
@@ -51,7 +51,7 @@ export function SaveRouteButton({
       {!open ? (
         <button
           onClick={() => setOpen(true)}
-          className="rounded-md bg-orange-600 px-3 py-1.5 font-medium text-white hover:bg-orange-700"
+          className="btn btn-secondary"
         >
           Opslaan als route
         </button>
@@ -61,13 +61,13 @@ export function SaveRouteButton({
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="rounded-md border border-zinc-300 px-2 py-1.5"
+            className="input w-56 py-2"
             aria-label="Naam van de route"
           />
-          <button disabled={busy} className="rounded-md bg-orange-600 px-3 py-1.5 font-medium text-white disabled:opacity-50">
+          <button disabled={busy} className="btn btn-primary">
             {busy ? "Opslaan…" : "Opslaan"}
           </button>
-          <button type="button" onClick={() => setOpen(false)} className="text-zinc-500 underline">
+          <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost">
             Annuleren
           </button>
         </form>
