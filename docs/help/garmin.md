@@ -74,7 +74,7 @@ Gaat er iets mis, dan zie je bovenaan Activiteiten een rode melding. Wat die bet
 Zodra een sync weer lukt, verdwijnt de melding vanzelf. Een nieuwe sleutel plakken wist de melding ook.
 
 **Wat er op 16 december gebeurde:** vanaf 17:07 (Nederlandse tijd) gaf Garmin een serverfout (500) bij het
-aanmelden, terwijl het om 16:07 nog werkte. Dat viel samen met het advies om de sleutel te vernieuwen, omdat
+aanmelden, terwijl het om 16:07 nog werkte. Dat was kort na het advies om de sleutel te vernieuwen, omdat
 hij in een chat geplakt was. Waarschijnlijk geeft Garmin bij een verwijderde sleutel dus (soms) een 500 in plaats
 van een nette "geweigerd". Daarom noemt de melding nu beide mogelijkheden.
 
