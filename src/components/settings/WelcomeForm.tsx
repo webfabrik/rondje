@@ -1,11 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getMyProfile, updateMyProfile } from "@/lib/profile-api";
 
 export function WelcomeForm() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,8 +32,9 @@ export function WelcomeForm() {
       return;
     }
     if (profileId && name.trim()) await updateMyProfile(db, profileId, { display_name: name.trim() }).catch(() => {});
-    router.replace("/");
-    router.refresh();
+    // Volledige paginalading, zodat de app-schil met menu meteen met je nieuwe profiel laadt.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- bewust een volledige lading
+    window.location.href = "/";
   }
 
   return (

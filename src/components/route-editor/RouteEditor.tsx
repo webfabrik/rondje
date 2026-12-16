@@ -28,7 +28,7 @@ import { markerElement, styleMarker } from "./markers";
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
 const ORANGE = "#fc4c02";
-const DEFAULT_CENTER: LngLat = [5.387, 52.156]; // Amersfoort
+const DEFAULT_CENTER: LngLat = [5.387, 52.156]; // midden van Nederland, als niets anders bekend is
 const EMPTY_FC: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 type ColorBy = "plain" | "helling" | "ondergrond" | "wegtype";
 type Origin = "planner" | "generated" | "gpx";
@@ -42,6 +42,8 @@ export interface EditorInitial {
   /** Rondje-generator openen met deze afstand. */
   loopKm?: number;
   workoutId?: string;
+  /** Startpunt van je laatste activiteit: kaartmidden voor een nieuwe route zonder locatie. */
+  homeCenter?: LngLat | null;
 }
 
 /**
@@ -111,6 +113,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
   const [dirty, setDirty] = useState(false);
   const [origin, setOrigin] = useState<Origin>("planner");
   const [mapReady, setMapReady] = useState(false);
+  const [geoAsk, setGeoAsk] = useState(false);
 
   const present = hist.present;
   // Stukken die nog niet in de toestand staan, komen uit de cache (berekend of rechte lijn).
@@ -157,8 +160,9 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
     const m = new maplibregl.Map({
       container: mapEl.current,
       style: baseStyle(base),
-      center: lastView?.c ?? DEFAULT_CENTER,
-      zoom: lastView?.z ?? 12,
+      // Nieuwe route: eerst je laatste activiteit, dan waar je de vorige keer was.
+      center: (pts.length === 0 ? initial.homeCenter : null) ?? lastView?.c ?? DEFAULT_CENTER,
+      zoom: pts.length === 0 && initial.homeCenter ? 13 : (lastView?.z ?? 12),
       ...(pts.length > 1 ? { bounds: bounds(pts), fitBoundsOptions: { padding: 60 } } : {}),
       attributionControl: { compact: true },
       dragRotate: false,
@@ -409,6 +413,41 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
       styleMarker(mk.getElement(), role, i, selected === i);
     });
   }, [display, merged, selected]);
+
+  // ---------- Locatie ----------
+  // Nieuwe route: met toestemming starten op je huidige locatie. Eén keer vragen; "nee" onthouden.
+  const locate = useCallback(() => {
+    setGeoAsk(false);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        LS.set("geo", "ja");
+        const m = mapRef.current;
+        if (!m || ref.current.display.points.length > 0) return;
+        m.jumpTo({ center: [p.coords.longitude, p.coords.latitude], zoom: Math.max(m.getZoom(), 13) });
+      },
+      (e) => {
+        if (e.code === e.PERMISSION_DENIED) LS.set("geo", "nee");
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+    );
+  }, []);
+  useEffect(() => {
+    if (!mapReady || initial.state?.points.length || !("geolocation" in navigator)) return;
+    let cancelled = false;
+    const ask = () => !cancelled && LS.get("geo") !== "nee" && setGeoAsk(true);
+    if (!navigator.permissions) return void ask();
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((s) => {
+        if (cancelled) return;
+        if (s.state === "granted") locate();
+        else if (s.state === "prompt") ask();
+      })
+      .catch(ask);
+    return () => {
+      cancelled = true;
+    };
+  }, [mapReady, initial.state, locate]);
 
   // ---------- Stukken berekenen ----------
   useEffect(() => {
@@ -766,8 +805,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
 
   return (
     <div
-      className="rondje-fullbleed relative flex w-full overflow-hidden bg-zinc-100"
-      style={{ height: "calc(100dvh - var(--nav-h, 0px) - var(--tabbar-h, 0px))", minHeight: 420 }}
+      className="rondje-fullbleed flex w-full overflow-hidden bg-zinc-100"
     >
       {/* Zijpaneel (desktop) */}
       <aside className="hidden w-[340px] shrink-0 flex-col border-r border-zinc-200 bg-zinc-50 md:flex">
@@ -918,6 +956,25 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
               <button onClick={() => setError(null)} aria-label="Sluiten">
                 <Icon name="close" className="h-4 w-4" />
               </button>
+            </div>
+          )}
+          {geoAsk && (
+            <div className="pointer-events-auto flex max-w-md flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-zinc-800 shadow">
+              <span>Mag Rondje je locatie gebruiken als startpunt van de kaart?</span>
+              <span className="flex gap-1.5">
+                <button onClick={locate} className="btn btn-primary btn-sm">
+                  Ja
+                </button>
+                <button
+                  onClick={() => {
+                    LS.set("geo", "nee");
+                    setGeoAsk(false);
+                  }}
+                  className="btn btn-ghost btn-sm"
+                >
+                  Nee
+                </button>
+              </span>
             </div>
           )}
           {notice && (

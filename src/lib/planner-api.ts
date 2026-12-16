@@ -2,6 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLAN_PROFILES, type PlanProfile } from "./routing";
 import type { MergedRoute, SavedEditorData } from "./route-editor";
+import { parsePoint } from "./location";
 
 /** EWKT voor een geography-kolom (PostgREST zet tekst om naar geography). */
 export function lineEwkt(coords: [number, number][]): string {
@@ -50,4 +51,17 @@ export async function saveEditorRoute(
     if (error) throw new Error(`Route opgeslagen, maar koppelen aan de training mislukte: ${error.message}`);
   }
   return id!;
+}
+
+/** Startpunt van je laatste activiteit met GPS: startpunt van de kaart als je locatie niet bekend is. */
+export async function lastActivityStart(db: SupabaseClient): Promise<[number, number] | null> {
+  const { data, error } = await db
+    .from("activities")
+    .select("start_point")
+    .not("start_point", "is", null)
+    .order("start_time", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return parsePoint(data?.start_point);
 }

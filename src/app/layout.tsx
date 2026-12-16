@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { APP_NAME, APP_TAGLINE } from "@/config";
-import { AppShell } from "@/components/nav/AppShell";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
@@ -23,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="nl" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-dvh bg-zinc-50 font-sans text-zinc-900">
-        <AppShell>{children}</AppShell>
+        {children}
       </body>
     </html>
   );

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { createPlan } from "@/lib/training-api";
-import { generatePlan, suggestedSessions, type Fitness, type PlanSport } from "@/lib/training";
+import { formatDay, generatePlan, suggestGoalDate, suggestedSessions, type Fitness, type PlanSport } from "@/lib/training";
 import { km } from "@/lib/format";
 
 const PRESETS: Record<PlanSport, { label: string; km: number }[]> = {
@@ -35,23 +35,23 @@ export function NewPlanForm({ today, fitness }: { today: string; fitness: Record
   const hasHistory = f.count >= 3;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const current = useHistory && hasHistory ? f : null;
+  const goalDistanceM = goalKm ? Number(goalKm.replace(",", ".")) * 1000 : null;
+  // Geen doeldatum: richtdatum op basis van afstand en huidige vorm. Een opgegeven datum is leidend.
+  const suggestedDate =
+    !goalDate && goalDistanceM && goalDistanceM > 0 && startDate
+      ? suggestGoalDate({ sport, goalDistanceM, startDate, current })
+      : null;
+  const effectiveDate = goalDate || suggestedDate;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
     try {
-      const goalDistanceM = goalKm ? Number(goalKm.replace(",", ".")) * 1000 : null;
       const workouts =
-        fill && goalDate && goalDistanceM
-          ? generatePlan({
-              sport,
-              goalDistanceM,
-              goalDate,
-              startDate,
-              sessionsPerWeek: sessions,
-              current: useHistory && hasHistory ? f : null,
-            })
+        fill && effectiveDate && goalDistanceM
+          ? generatePlan({ sport, goalDistanceM, goalDate: effectiveDate, startDate, sessionsPerWeek: sessions, current })
           : [];
       const id = await createPlan(
         createClient(),
@@ -60,7 +60,7 @@ export function NewPlanForm({ today, fitness }: { today: string; fitness: Record
           sport,
           goal: goal || null,
           goal_distance_m: goalDistanceM,
-          goal_date: goalDate || null,
+          goal_date: effectiveDate || null,
           start_date: startDate,
         },
         workouts,
@@ -118,8 +118,13 @@ export function NewPlanForm({ today, fitness }: { today: string; fitness: Record
         </span>
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Doeldatum
+        Doeldatum (optioneel)
         <input type="date" className={input} value={goalDate} onChange={(e) => setGoalDate(e.target.value)} />
+        {suggestedDate && (
+          <span className="text-xs text-zinc-500">
+            Leeg gelaten: richtdatum {formatDay(suggestedDate)}, op basis van de afstand en je vorm.
+          </span>
+        )}
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Start op
@@ -176,9 +181,6 @@ export function NewPlanForm({ today, fitness }: { today: string; fitness: Record
               <option value={4}>4</option>
             </select>
           </label>
-        )}
-        {fill && !goalDate && (
-          <p className="pl-6 text-xs text-zinc-500">Kies een doeldatum om het schema te laten invullen.</p>
         )}
       </div>
       <div className="sm:col-span-2">
