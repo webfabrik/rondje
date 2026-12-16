@@ -631,7 +631,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
             setDirty(true);
           }}
           placeholder={defaultName()}
-          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base font-semibold placeholder:font-normal placeholder:text-zinc-400 focus:border-orange-500 focus:outline-none"
+          className="input text-base font-semibold placeholder:font-normal"
           aria-label="Naam van de route"
         />
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Sport">
@@ -664,7 +664,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
         </div>
       )}
 
-      <section className="rounded-xl border border-zinc-200 bg-white">
+      <section className="card">
         <button onClick={() => setLoopOpen((x) => !x)} className="flex w-full items-center justify-between px-3 py-2.5 text-sm font-medium">
           <span className="flex items-center gap-2">
             <Icon name="dice" className="h-4 w-4" /> Rondje maken van een afstand
@@ -683,11 +683,11 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
                 max={300}
                 value={loopKm}
                 onChange={(e) => setLoopKm(Number(e.target.value))}
-                className="w-20 rounded-lg border border-zinc-300 px-2 py-1.5"
+                className="input w-24"
                 aria-label="Afstand in km"
               />
               <span>km</span>
-              <button onClick={generate} disabled={busy} className="ml-auto rounded-lg bg-zinc-900 px-3 py-1.5 font-medium text-white hover:bg-zinc-700 disabled:opacity-50">
+              <button onClick={generate} disabled={busy} className="btn btn-primary btn-sm ml-auto">
                 {origin === "generated" && n ? "Ander rondje" : "Maak rondje"}
               </button>
             </div>
@@ -724,7 +724,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
       )}
 
       <div className="flex flex-wrap gap-2 text-sm">
-        <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 hover:bg-zinc-50">
+        <label className="btn btn-secondary btn-sm cursor-pointer">
           <Icon name="upload" className="h-4 w-4" /> GPX importeren
           <input
             type="file"
@@ -737,11 +737,11 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
             }}
           />
         </label>
-        <button onClick={downloadGpx} disabled={!merged} className="flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 hover:bg-zinc-50 disabled:opacity-40">
+        <button onClick={downloadGpx} disabled={!merged} className="btn btn-secondary btn-sm">
           <Icon name="download" className="h-4 w-4" /> GPX downloaden
         </button>
         {initial.id && (
-          <Link href={`/routes/${initial.id}`} className="rounded-lg px-3 py-1.5 text-zinc-600 hover:bg-zinc-100">
+          <Link href={`/routes/${initial.id}`} className="btn btn-ghost btn-sm">
             Annuleren
           </Link>
         )}
@@ -756,8 +756,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
     <button
       onClick={save}
       disabled={!merged || saving || busy}
-      className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
-      style={{ background: ORANGE }}
+      className="btn btn-primary"
     >
       {saving ? "Opslaan…" : initial.id ? "Wijzigingen opslaan" : "Route opslaan"}
     </button>
@@ -793,7 +792,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
                 title={b.label}
                 aria-label={b.label}
                 aria-pressed={b.active}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg disabled:opacity-30 md:h-10 md:w-10 ${b.active ? "bg-orange-100 text-orange-700" : "text-zinc-700 hover:bg-zinc-100"}`}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg disabled:opacity-30 md:h-10 md:w-10 ${b.active ? "bg-brand-100 text-brand-700" : "text-zinc-700 hover:bg-zinc-100"}`}
               >
                 <Icon name={b.icon} />
               </button>
@@ -820,7 +819,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
         </div>
 
         {manual && (
-          <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full bg-orange-600 px-3 py-1 text-xs font-medium text-white shadow">
+          <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full bg-brand-600 px-3 py-1 text-xs font-medium text-white shadow">
             Handmatig: nieuwe stukken worden rechte lijnen
           </div>
         )}
@@ -840,9 +839,9 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
                 value={search.q}
                 onChange={(e) => setSearch({ ...search, q: e.target.value })}
                 placeholder={search.target != null ? `Nieuwe plek voor ${search.target === 0 ? "start" : `punt ${search.target}`}` : "Zoek een plaats of adres"}
-                className="min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+                className="input min-w-0 flex-1"
               />
-              <button className="rounded-lg bg-zinc-900 px-3 text-sm text-white">Zoek</button>
+              <button className="btn btn-primary btn-sm">Zoek</button>
             </form>
             {search.busy && <p className="px-2 pt-2 text-sm text-zinc-500">Zoeken…</p>}
             <ul className="mt-1 max-h-72 overflow-y-auto">
@@ -864,7 +863,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
             <p className="mb-1.5 font-medium">Kaart</p>
             <div className="grid grid-cols-2 gap-1.5">
               {(Object.keys(BASEMAPS) as Basemap[]).map((b) => (
-                <button key={b} onClick={() => setBasemap(b)} className={`rounded-lg border px-2 py-1.5 text-left ${basemap === b ? "border-orange-500 bg-orange-50 text-orange-800" : "border-zinc-200 hover:bg-zinc-50"}`}>
+                <button key={b} onClick={() => setBasemap(b)} className={`rounded-lg border px-2 py-1.5 text-left ${basemap === b ? "border-brand-500 bg-brand-50 text-brand-800" : "border-zinc-200 hover:bg-zinc-50"}`}>
                   {BASEMAPS[b].label}
                 </button>
               ))}
@@ -872,7 +871,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
             <p className="mb-1.5 mt-3 font-medium">Extra laag</p>
             {(Object.keys(OVERLAYS) as Overlay[]).map((o) => (
               <label key={o} className="flex items-center gap-2 py-1">
-                <input type="checkbox" checked={overlay === o} onChange={(e) => setOverlay(e.target.checked ? o : null)} className="accent-orange-600" />
+                <input type="checkbox" checked={overlay === o} onChange={(e) => setOverlay(e.target.checked ? o : null)} className="accent-brand-600" />
                 {OVERLAYS[o].label}
               </label>
             ))}
@@ -1003,7 +1002,7 @@ function WaypointMenu(props: {
       </div>
       {i > 0 && (
         <label className={`${item} cursor-pointer`}>
-          <input type="checkbox" checked={props.manualLeg} onChange={props.onToggleManual} className="h-4 w-4 accent-orange-600" />
+          <input type="checkbox" checked={props.manualLeg} onChange={props.onToggleManual} className="h-4 w-4 accent-brand-600" />
           Handmatig stuk hierheen
         </label>
       )}

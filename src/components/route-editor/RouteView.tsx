@@ -90,18 +90,18 @@ export function RouteView({
             ["Steilste stuk", g != null ? `${g.toLocaleString("nl-NL", { maximumFractionDigits: 1 })}%` : "–"],
           ] as const
         ).map(([k, v]) => (
-          <div key={k} className="rounded-xl border border-zinc-200 bg-white p-3">
-            <dt className="text-xs text-zinc-500">{k}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{v}</dd>
+          <div key={k} className="card p-3">
+            <dt className="stat-label">{k}</dt>
+            <dd className="stat-value">{v}</dd>
           </div>
         ))}
       </dl>
-      <div ref={el} className="h-[420px] w-full overflow-hidden rounded-xl border border-zinc-200" />
-      <div className="rounded-xl border border-zinc-200 bg-white p-3">
+      <div ref={el} className="card h-[420px] w-full overflow-hidden" />
+      <div className="card p-3">
         <ElevationProfile dist={merged.dist} ele={merged.ele} hoverD={hoverD} onHover={setHoverD} className="h-40" />
       </div>
       {known && (
-        <div className="grid gap-4 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-2">
+        <div className="card grid gap-4 p-4 sm:grid-cols-2">
           <Bars title="Ondergrond" items={surface} meta={SURFACES} />
           <Bars title="Wegtype" items={way} meta={WAYTYPES} />
         </div>
