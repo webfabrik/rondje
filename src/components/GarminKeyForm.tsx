@@ -52,15 +52,15 @@ export function GarminKeyForm({ connectionId }: { connectionId: string | null })
           value={key}
           onChange={(e) => setKey(e.target.value)}
           placeholder={connectionId ? "Nieuwe sleutel plakken om te vervangen" : "Garmin API-sleutel plakken"}
-          className="flex-1 rounded-md border border-zinc-300 px-3 py-2 font-mono text-sm"
+          className="input flex-1 font-mono"
           autoComplete="off"
         />
-        <button disabled={busy} className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+        <button disabled={busy} className="btn btn-primary">
           {busy ? "Bezig…" : "Opslaan"}
         </button>
       </form>
       {connectionId && (
-        <button onClick={remove} disabled={busy} className="mt-3 text-sm text-red-700 underline">
+        <button onClick={remove} disabled={busy} className="btn btn-danger btn-sm mt-3">
           Koppeling verwijderen
         </button>
       )}

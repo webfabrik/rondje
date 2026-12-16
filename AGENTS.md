@@ -16,6 +16,85 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+# Rondje: context voor AI-assistenten
+
+Rondje is een eigen sportplatform (alternatief voor Strava/Komoot) voor Maarten en een klein wielrenclubje.
+Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https://rondje.webfabrik.nl.
+
 ## Werkafspraken
 
-Lees `CONTRIBUTING.md`: Vercel bouwt alleen `main`, PR's worden door GitHub Actions gecontroleerd, en push gebundeld (niet na elke kleine commit).
+- Lees `CONTRIBUTING.md`: Vercel bouwt alleen `main`, PR's worden door GitHub Actions gecontroleerd
+  (lint, tests, build), en push gebundeld (niet na elke kleine commit).
+- Liever een paar grotere PR's dan veel kleine. Claude mag zelf squash-mergen zodra de CI-check groen is.
+- Draai vóór een push `npm run lint`, `npm test` en `npm run build`.
+- Geen PHP. Klein en gratis beginnen (Vercel Hobby, Supabase Free), schaal in het achterhoofd.
+
+## Architectuur
+
+| Onderdeel | Waar | Opmerking |
+| --- | --- | --- |
+| Website | Next.js 16 (App Router, `cacheComponents`) in `src/`, op Vercel | Lees `node_modules/next/dist/docs/` bij twijfel: deze Next-versie wijkt af van je trainingsdata |
+| Database, auth, opslag | Supabase project `snqpcvavqmjlayvgomkq` (eu-central-1) | Postgres + PostGIS, Auth, Storage, Vault, pg_cron |
+| Connectors | Supabase Edge Functions in `supabase/functions/` | `garmin-sync` (elk uur), gedeelde code in `_shared/` |
+| Beheeracties | Edge Function `admin-users` | Alles wat de service role nodig heeft (uitnodigen, blokkeren, verwijderen) |
+| Routeplanner | `src/app/api/route` → BRouter | Zie `src/lib/routing.ts` |
+
+- **Geen service-role-sleutel in Vercel.** Acties die die sleutel nodig hebben lopen via een Edge Function
+  die zelf controleert wie er belt (JWT → `profiles.role`).
+- **Datatoegang** staat in `src/lib/*-api.ts` (`api.ts`, `profile-api.ts`, `training-api.ts`, `planner-api.ts`).
+  Elke functie krijgt een Supabase-client als parameter, zodat de latere Expo/Android-app dezelfde code gebruikt.
+- **Pure logica** (geen React, geen Supabase) staat los en heeft tests in `tests/`:
+  `src/lib/stats.ts` (splits, zones, beste prestaties), `format.ts`, `gpx.ts`, `routing.ts`, `training.ts`.
+  `src/lib/activity-view.ts` zet streams server-side om naar wat de activiteitpagina toont.
+- Server Components halen data op binnen `<Suspense>` (vereist door `cacheComponents`). Client Components
+  alleen waar interactie nodig is. `usePathname` en andere request-data ook binnen `<Suspense>`.
+
+## Datamodel (`supabase/migrations`)
+
+| Tabel | Doel |
+| --- | --- |
+| `profiles` | Eén per gebruiker: naam, `role` (`admin`/`member`), `units`, hartslaginstellingen (`max_heart_rate`, `hr_zones`) |
+| `invites` | Uitgenodigde e-mailadressen. Een trigger op `auth.users` weigert accounts zonder uitnodiging |
+| `providers`, `connections` | Bronnen en koppelingen per gebruiker; geheimen in Vault (`save_provider_key`) |
+| `activities`, `activity_streams` | Eigen activiteitenformaat + tijdreeksen (GPS, hoogte, hartslag, snelheid, cadans, vermogen, temperatuur) |
+| `sync_runs` | Logboek van synchronisaties |
+| `routes` (+ view `routes_geojson`) | Opgeslagen/geplande routes (PostGIS) |
+| `training_plans`, `planned_workouts` | Trainingsplannen |
+
+- RLS staat overal aan: gebruikers zien alleen eigen data; admins lezen via `is_admin()` en
+  security-definer-functies (`admin_list_users`, `admin_set_role`).
+- **Migraties:** toepassen via de Supabase-tool `apply_migration` én als bestand opslaan met exact de versie
+  die de database teruggeeft (`supabase/migrations/<versie>_<naam>.sql`). Ze moeten gelijk blijven.
+- Edge Functions uitrollen met `verify_jwt = false`; ze doen hun eigen authenticatie.
+- Lopen: FIT-cadans in de streams is per been; de site verdubbelt die naar stappen per minuut.
+
+## Toegang en rollen
+
+- Rondje is **alleen op uitnodiging**. Registreren kan niet; `/login` heeft alleen inloggen en wachtwoord vergeten.
+- Een admin nodigt uit op `/beheer`. De functie `admin-users` maakt een eenmalige link
+  (`/auth/confirm?token_hash=…&type=invite`) die de admin zelf deelt; daarna kiest de gebruiker op `/welkom`
+  naam en wachtwoord. Zo hangt het niet af van Supabase-mailtemplates.
+- `/auth/callback` wisselt `?code=` in (wachtwoord-vergeten-mail) en volgt `next`.
+- De eerste gebruiker is automatisch admin. Er blijft altijd minstens één admin.
+
+## Design en componenten
+
+- Tailwind v4. Tokens en componentklassen staan in `src/app/globals.css`:
+  kleuren `brand-50…900` (oranje accent), grijs = `zinc`, grafiekkleuren `--color-chart-*`, zones `--color-zone-1…5`.
+- Gebruik de klassen `btn` + `btn-primary|btn-secondary|btn-ghost|btn-danger` (+ `btn-sm`), `card` (+ `card-hover`),
+  `input`, `label`, `chip`, `page-title`, `section-title`, `stat-label` in plaats van losse stijlen.
+- Gedeelde componenten: `components/ui/PageHeader.tsx` (`PageHeader`, `EmptyState`, `Loading`),
+  `components/ui/SportIcon.tsx`, iconen uit `lucide-react`.
+- Navigatie op één plek: `src/components/nav/items.ts`. Desktop: vaste zijbalk links. Mobiel: kopbalk en
+  maximaal 4 tabs onderin (Activiteiten, Routes, Training, Jij). Beheer staat bij Jij/Instellingen.
+- Layout-hooks: `.rondje-fullbleed` op een wrapper = schermvullende pagina (kaart-editor), hoogte
+  `calc(100dvh - var(--nav-h) - var(--tabbar-h))`. `.rondje-bare` = pagina zonder app-schil (login, welkom).
+- Eenheden: `profiles.units`; geef `units` door aan `km()`, `elevation()`, `pace()`, `speed()` in `format.ts`.
+- Kaarten: MapLibre met OSM-rastertegels. `components/RouteMap.tsx` (routes) en
+  `components/activity/ActivityMap.tsx` (activiteit, met hover-marker en gemarkeerde stukken).
+
+## Pagina's
+
+`/` activiteiten · `/activiteit/[id]` detail (kaart gekoppeld aan grafieken, splits, zones, beste prestaties) ·
+`/routes`, `/routes/[id]`, `/routes/plannen` · `/trainingsplan` · `/instellingen` (profiel, eenheden, hartslag,
+koppelingen, account) · `/beheer` (alleen admins) · `/login`, `/welkom`.
