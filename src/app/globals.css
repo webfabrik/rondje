@@ -56,13 +56,23 @@ body {
   font-feature-settings: "cv11", "ss01";
 }
 
-/* Pagina's die de volle breedte/hoogte nodig hebben (kaart-editor): wrapper krijgt .rondje-fullbleed */
-main:has(.rondje-fullbleed) {
-  max-width: none;
-  padding: 0;
-}
+/*
+ * Schermvullende pagina's (kaart-editor): wrapper krijgt .rondje-fullbleed en ligt vast
+ * tussen de navigatie in. Bewust geen `main:has(...)`: met cacheComponents blijven verborgen
+ * pagina's in de DOM (React Activity), waardoor zo'n regel ook andere pagina's zou raken.
+ */
 .rondje-fullbleed {
-  height: calc(100dvh - var(--nav-h, 0px) - var(--tabbar-h, 0px));
+  position: fixed;
+  z-index: 10;
+  top: var(--nav-h, 0px);
+  bottom: var(--tabbar-h, 0px);
+  left: 0;
+  right: 0;
+}
+@media (min-width: 768px) {
+  .rondje-fullbleed {
+    left: var(--sidebar-w);
+  }
 }
 
 @layer components {
@@ -111,14 +121,6 @@ main:has(.rondje-fullbleed) {
   .stat-value {
     @apply text-xl font-bold tracking-tight text-zinc-900 tabular-nums md:text-2xl;
   }
-}
-
-/* Pagina's zonder app-schil (login, welkom): wrapper krijgt .rondje-bare */
-body:has(.rondje-bare) .app-chrome {
-  display: none;
-}
-body:has(.rondje-bare) .app-frame {
-  padding: 0;
 }
 
 /* Help-teksten (markdown uit docs/help), zie src/app/help */
