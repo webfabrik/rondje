@@ -1,0 +1,37 @@
+import { expect, test } from "@playwright/test";
+import { login } from "./helpers";
+
+// Kernflows na het inloggen: het menu staat er en de hoofdpagina's laden.
+test.describe("navigatie", () => {
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test("menu is zichtbaar na het inloggen", async ({ page, isMobile }) => {
+    const menu = page.getByRole("navigation", { name: isMobile ? "Tabbalk" : "Hoofdmenu" });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Routes" })).toBeVisible();
+  });
+
+  test("hoofdpagina's laden via het menu", async ({ page, isMobile }) => {
+    const menu = page.getByRole("navigation", { name: isMobile ? "Tabbalk" : "Hoofdmenu" });
+
+    await menu.getByRole("link", { name: "Routes" }).click();
+    await expect(page).toHaveURL(/\/routes$/);
+    await expect(page.getByRole("heading", { name: "Routes", level: 1 })).toBeVisible();
+
+    await menu.getByRole("link", { name: isMobile ? "Training" : "Trainingsplan" }).click();
+    await expect(page).toHaveURL(/\/trainingsplan$/);
+    await expect(page.getByRole("heading", { name: "Trainingsplan", level: 1 })).toBeVisible();
+
+    await menu.getByRole("link", { name: "Activiteiten" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: "Activiteiten", level: 1 })).toBeVisible();
+  });
+
+  test("instellingen tonen het profiel", async ({ page }) => {
+    await page.goto("/instellingen");
+    await expect(page.getByRole("heading", { name: "Instellingen", level: 1 })).toBeVisible();
+    await expect(page.getByText("test@rondje.local").first()).toBeVisible();
+  });
+});

@@ -10,7 +10,11 @@
     "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts",
     "copy-maplibre-worker": "node -e \"require('fs').copyFileSync('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs','public/maplibre-gl-worker.mjs')\"",
     "predev": "npm run copy-maplibre-worker",
-    "prebuild": "npm run copy-maplibre-worker"
+    "prebuild": "npm run copy-maplibre-worker",
+    "build:e2e": "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e npm run build",
+    "test:e2e": "playwright test",
+    "audit": "npm audit --audit-level=high",
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },
   "dependencies": {
     "@garmin/fitsdk": "^21.223.0",
@@ -24,6 +28,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

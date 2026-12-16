@@ -1,0 +1,32 @@
+# Dependabot: houdt npm-pakketten en GitHub Actions bij. Gratis.
+# Gegroepeerd, zodat er weinig PR's komen (elke merge naar main is een productie-deploy).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Amsterdam
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Beveiligingsupdates komen los en direct; gewone updates gebundeld.
+      minor-en-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      next-en-react:
+        applies-to: version-updates
+        patterns: ["next", "eslint-config-next", "react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: [major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Amsterdam
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]

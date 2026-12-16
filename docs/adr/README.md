@@ -1,0 +1,32 @@
+# Architectuurbeslissingen (ADR's)
+
+Hier leggen we vast **wat** we besloten hebben, **waarom**, en wat het kost. Zo hoeven we
+een keuze niet opnieuw uit te zoeken, en weet iedereen (ook een AI-assistent) waar de grenzen liggen.
+
+## Afspraak
+
+- Elke nieuwe architectuurkeuze krijgt een ADR in dezelfde PR als de code: een nieuwe dienst of
+  provider, waar data staat, hoe we authenticeren, wat er in de pipeline zit, of een keuze die
+  lastig terug te draaien is.
+- Nieuw bestand: `NNNN-korte-titel.md`, kopieer [`template.md`](template.md), volgende vrije nummer.
+- Een ADR pas je niet achteraf inhoudelijk aan. Verandert de keuze? Schrijf een nieuwe ADR en zet
+  bij de oude `Status: Vervangen door [NNNN](...)`.
+- Status: `Voorgesteld`, `Geaccepteerd`, `Vervangen door …` of `Vervallen`.
+
+## Overzicht
+
+| Nr | Beslissing | Status |
+| --- | --- | --- |
+| [0001](0001-adrs-bijhouden.md) | We houden architectuurbeslissingen bij in ADR's | Geaccepteerd |
+| [0002](0002-supabase-als-platform.md) | Data, auth en connectors in Supabase, niet bij Vercel | Geaccepteerd |
+| [0003](0003-nextjs-op-vercel-hobby.md) | Website in Next.js op Vercel Hobby | Geaccepteerd |
+| [0004](0004-alleen-main-deployen.md) | Alleen `main` deployen; PR's controleren met GitHub Actions | Geaccepteerd |
+| [0005](0005-garmin-personal-api.md) | Garmin via de persoonlijke API, geen Health Connect/Apple Health | Geaccepteerd |
+| [0006](0006-routing-in-de-browser-valhalla.md) | Routes berekenen in de browser met Valhalla, terugval OSRM | Geaccepteerd |
+| [0007](0007-alleen-op-uitnodiging.md) | Alleen op uitnodiging, met deelbare uitnodigingslink | Geaccepteerd |
+| [0008](0008-service-role-alleen-in-edge-functions.md) | Geen service-role-sleutel in Vercel; beheeracties via Edge Functions | Geaccepteerd |
+| [0009](0009-geen-geheimen-in-de-repo.md) | Geen geheimen in de repo: gitleaks, pre-commit hook, push protection | Geaccepteerd |
+| [0010](0010-beveiliging-van-afhankelijkheden.md) | Afhankelijkheden bewaken: Dependabot, npm audit, dependency review, CodeQL | Geaccepteerd |
+| [0011](0011-e2e-tests-met-playwright.md) | Functionele tests met Playwright tegen een nep-Supabase | Geaccepteerd |
+| [0012](0012-native-app-later-met-expo.md) | Native app later met Expo; datatoegang gedeeld via `src/lib/*-api.ts` | Geaccepteerd |
+| [0013](0013-kaarten-maplibre-osm.md) | Kaarten met MapLibre en OpenStreetMap-tegels | Geaccepteerd |
