@@ -28,7 +28,7 @@ waar je geweest bent. Alles wordt automatisch bijgehouden zodra je activiteiten 
 ## Cijfers
 
 - **Totalen per sport:** dit jaar en alles bij elkaar.
-- Kies daaronder een **sport** en eventueel een **jaar**. Je ziet dan:
+- Kies daaronder een **sport** en eventueel een **jaar** (knop *Kies jaar*). Je ziet dan:
   - **Typische snelheid** (fietsen) of **typisch tempo** (lopen, wandelen): de middelste van al je activiteiten.
     De helft was sneller, de helft langzamer, dus één uitschieter telt nauwelijks mee.
   - **Gemiddelde snelheid / gemiddeld tempo:** hoe vaak je welke gemiddelde snelheid haalde. **Tik op een balk** en je
@@ -45,7 +45,7 @@ waar je geweest bent. Alles wordt automatisch bijgehouden zodra je activiteiten 
 - **Kaart met al je routes** over elkaar: hoe donkerder de lijn, hoe vaker je er was. De kleur hoort bij de sport.
   Klik op een lijn om de activiteit te openen.
 - **Je plekken:** plekken waar je startte, de meest gebruikte bovenaan (je *thuisbasis*). Starts binnen 3 km van
-  elkaar tellen als dezelfde plek. Tik op een plek om in te zoomen, of op het lijstje om al die activiteiten in de
+  elkaar tellen als dezelfde plek, en plekken met dezelfde naam (binnen 15 km) worden samengevoegd. Tik op een plek om in te zoomen, of op het lijstje om al die activiteiten in de
   activiteitenlijst te zien.
 - De **naam** van een plek komt uit de namen van je activiteiten (Garmin noemt ze bijvoorbeeld "Noordwijk Hardlopen").
   Staat er geen plaats in de naam, dan zoekt je browser hem op bij OpenStreetMap en onthoudt hem.

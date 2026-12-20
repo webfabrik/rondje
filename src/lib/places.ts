@@ -94,14 +94,26 @@ export function clusterPlaces(acts: MapActivity[], radius = 3000): Place[] {
     best.lat += (a.start_lat - best.lat) / n;
   }
 
-  return clusters
+  const named = clusters.map((c) => ({ ...c, name: commonName(c.items) }));
+
+  // Zelfde plaatsnaam vlakbij (een start net buiten de straal, bv. aan de rand van het dorp): één plek.
+  const merged: typeof named = [];
+  for (const c of [...named].sort((a, b) => b.items.length - a.items.length)) {
+    const same = c.name
+      ? merged.find((m) => m.name === c.name && distanceM(m.lng, m.lat, c.lng, c.lat) <= SAME_NAME_KM * 1000)
+      : undefined;
+    if (!same) {
+      merged.push(c);
+      continue;
+    }
+    const n = same.items.length + c.items.length;
+    same.lng = (same.lng * same.items.length + c.lng * c.items.length) / n;
+    same.lat = (same.lat * same.items.length + c.lat * c.items.length) / n;
+    same.items = [...same.items, ...c.items].sort((a, b) => a.start_time.localeCompare(b.start_time));
+  }
+
+  return merged
     .map((c): Place => {
-      const names = new Map<string, number>();
-      for (const a of c.items) {
-        const p = placeFromName(a.name);
-        if (p) names.set(p, (names.get(p) ?? 0) + 1);
-      }
-      const name = [...names.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
       const sportCount = new Map<Sport, number>();
       for (const a of c.items) sportCount.set(a.sport, (sportCount.get(a.sport) ?? 0) + 1);
       const r = Math.max(...c.items.map((a) => distanceM(a.start_lng, a.start_lat, c.lng, c.lat)));
@@ -109,7 +121,7 @@ export function clusterPlaces(acts: MapActivity[], radius = 3000): Place[] {
         lng: c.lng,
         lat: c.lat,
         radius_m: Math.max(1000, Math.ceil((r + 100) / 100) * 100),
-        name,
+        name: c.name,
         activities: c.items.length,
         distance_m: c.items.reduce((s, a) => s + (a.distance_m ?? 0), 0),
         sports: [...sportCount.entries()].sort((a, b) => b[1] - a[1]).map(([s]) => s),
@@ -119,6 +131,19 @@ export function clusterPlaces(acts: MapActivity[], radius = 3000): Place[] {
       };
     })
     .sort((a, b) => b.activities - a.activities || b.last.localeCompare(a.last));
+}
+
+/** Plekken met dezelfde naam binnen deze afstand (km) worden samengevoegd. */
+const SAME_NAME_KM = 15;
+
+/** Meest gebruikte plaatsnaam in de activiteitnamen van een plek. */
+function commonName(items: MapActivity[]): string | null {
+  const names = new Map<string, number>();
+  for (const a of items) {
+    const p = placeFromName(a.name);
+    if (p) names.set(p, (names.get(p) ?? 0) + 1);
+  }
+  return [...names.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
 }
 
 /** Plek waar je het vaakst start ("thuis"): de grootste. */
