@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { MapPinned } from "lucide-react";
+import { MapPinned, Plus } from "lucide-react";
 import { Logo } from "./Logo";
 import { NavList, NavListStatic } from "./NavList";
 import { AccountNav } from "./AccountNav";
@@ -16,7 +16,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-w)] flex-col border-r border-zinc-200/70 bg-white px-3 py-5 md:flex">
         <div className="flex items-center justify-between gap-2 pb-6 pl-2">
           <Logo />
-          <SyncAction />
+          <div className="flex items-center">
+            <SyncAction />
+            <AddActivityLink />
+          </div>
         </div>
         <nav className="flex flex-col gap-0.5" aria-label="Hoofdmenu">
           <Suspense fallback={<NavListStatic set="main" variant="sidebar" />}>
@@ -32,6 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Logo />
         <div className="flex items-center gap-1">
           <SyncAction />
+          <AddActivityLink />
           <Link href="/routes/plannen" className="btn btn-ghost btn-sm" aria-label="Route plannen" title="Route plannen">
             <MapPinned className="size-5" />
           </Link>
@@ -51,5 +55,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Suspense>
       </nav>
     </>
+  );
+}
+
+/** Handmatig een activiteit toevoegen (bv. sportschool), in de kopbalk en zijbalk. */
+function AddActivityLink() {
+  return (
+    <Link href="/activiteit/nieuw" className="btn btn-ghost btn-sm" aria-label="Activiteit toevoegen" title="Activiteit toevoegen">
+      <Plus className="size-5" />
+    </Link>
   );
 }

@@ -2,6 +2,7 @@
 // (later) de Expo-app dezelfde functies gebruiken.
 import { FunctionRegion, type SupabaseClient } from "@supabase/supabase-js";
 import type { Sport } from "./connectors/types";
+import type { ManualPayload } from "./manual-activity";
 
 export interface ActivityListItem {
   id: string;
@@ -47,6 +48,8 @@ export interface ActivityDetail extends ActivityListItem {
   avg_power_w: number | null;
   calories: number | null;
   raw_file_path: string | null;
+  /** Notitie bij een handmatig toegevoegde activiteit (extra.note). */
+  note?: string | null;
 }
 
 export interface Streams {
@@ -155,12 +158,19 @@ export async function getActivity(db: SupabaseClient, id: string) {
   const { data, error } = await db
     .from("activities")
     .select(
-      `${LIST_COLS}, ${LABEL_COLS}, elevation_loss_m, avg_speed_mps, max_speed_mps, normalized_power_w, max_heart_rate, avg_cadence, avg_power_w, calories, raw_file_path`,
+      `${LIST_COLS}, ${LABEL_COLS}, elevation_loss_m, avg_speed_mps, max_speed_mps, normalized_power_w, max_heart_rate, avg_cadence, avg_power_w, calories, raw_file_path, note:extra->>note`,
     )
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
   return data as ActivityDetail | null;
+}
+
+/** Handmatig een activiteit toevoegen (create_manual_activity). Geeft het id terug. */
+export async function createManualActivity(db: SupabaseClient, payload: ManualPayload) {
+  const { data, error } = await db.rpc("create_manual_activity", { p: payload });
+  if (error) throw error;
+  return data as string;
 }
 
 export async function getStreams(db: SupabaseClient, activityId: string) {

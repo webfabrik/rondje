@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Download, Repeat } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { courseCount, getActivity, getStreams, highestHeartRate, rawFileUrl, routesForActivity } from "@/lib/api";
+import { courseCount, getActivity, getRoute, getStreams, highestHeartRate, rawFileUrl, routesForActivity } from "@/lib/api";
 import { filterHref } from "@/lib/activity-filter";
 import { ActivityLabels } from "@/components/activity/ActivityLabels";
 import { getShareForActivity } from "@/lib/share-api";
@@ -18,6 +18,8 @@ import { ActivityAnalysis } from "@/components/activity/ActivityAnalysis";
 import { DetailStats, HeadlineStats, Zones, subSport } from "@/components/activity/ActivityStats";
 import { ShareButton } from "@/components/activity/ShareButton";
 import { DeleteActivityButton } from "@/components/activity/DeleteActivityButton";
+import { RouteView } from "@/components/route-editor/RouteView";
+import { isPlanProfile } from "@/lib/routing";
 
 export default function ActivityPage(props: PageProps<"/activiteit/[id]">) {
   return (
@@ -46,6 +48,9 @@ async function Activity({ params }: { params: Promise<{ id: string }> }) {
   const sum = buildSummary(a, s, { maxHr, zoneBounds: profile?.hr_zones ?? null });
   const view = s?.time_s?.length ? buildView(a, s, units) : null;
   const hasGps = view?.coords.some((c) => c != null) ?? false;
+  // Zonder tijdreeksen (bv. handmatig toegevoegd) maar met een gekoppelde route: die route tonen.
+  const route = !view && a.route_id ? await getRoute(db, a.route_id).catch(() => null) : null;
+  const routeProfile = (route?.waypoints as { profile?: unknown } | null)?.profile;
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
@@ -97,6 +102,25 @@ async function Activity({ params }: { params: Promise<{ id: string }> }) {
       <DetailStats a={a} sum={sum} units={units} />
 
       {view && <ActivityAnalysis view={view} />}
+
+      {route && (
+        <section className="flex flex-col gap-2">
+          <p className="section-title">Route</p>
+          <RouteView
+            coords={route.geojson.coordinates}
+            elevations={route.elevation_m}
+            saved={route.waypoints}
+            profile={isPlanProfile(routeProfile) ? routeProfile : a.sport === "ride" ? "road" : "run"}
+          />
+        </section>
+      )}
+
+      {a.note && (
+        <section className="card p-4 md:p-5">
+          <p className="stat-label">Notitie</p>
+          <p className="mt-1 whitespace-pre-line text-sm text-zinc-700">{a.note}</p>
+        </section>
+      )}
 
       {sum.zones && <Zones sum={sum} />}
 

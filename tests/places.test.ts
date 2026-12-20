@@ -57,3 +57,23 @@ test("clusterPlaces groepeert startpunten en kiest de meest gebruikte naam", () 
 test("coordLabel", () => {
   assert.equal(coordLabel(4.44, 52.24), "52,240° N, 4,440° O");
 });
+
+test("clusterPlaces voegt plekken met dezelfde naam vlakbij samen", () => {
+  const acts = [
+    at(4.442, 52.228, "Noordwijk Road Cycling", "ride"),
+    at(4.441, 52.234, "Noordwijk Running"),
+    // ~5,5 km verderop, ook "Noordwijk": geen aparte plek.
+    at(4.477, 52.277, "Noordwijk Road Cycling", "ride"),
+    // Andere naam vlakbij blijft apart.
+    at(4.489, 52.248, "Noordwijkerhout Road Cycling", "ride"),
+  ];
+  const places = clusterPlaces(acts);
+  assert.deepEqual(
+    places.map((p) => [p.name, p.activities]),
+    [
+      ["Noordwijk", 3],
+      ["Noordwijkerhout", 1],
+    ],
+  );
+  assert.ok(places[0].radius_m > 3000, "straal dekt ook de verre start");
+});

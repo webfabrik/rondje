@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ChartNoAxesCombined } from "lucide-react";
+import { ChartNoAxesCombined, ChevronDown } from "lucide-react";
 import type { Sport } from "@/lib/connectors/types";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile-api";
@@ -120,15 +120,30 @@ async function Numbers({ searchParams }: { searchParams: Promise<Record<string, 
           ))}
         </div>
         {years.length > 1 && (
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="Jaar">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Jaar">
             <Link href={href(sport)} className={chip(!year)} aria-current={!year ? "true" : undefined}>
               Alle jaren
             </Link>
-            {years.map((y) => (
-              <Link key={y} href={href(sport, y)} className={chip(y === year)} aria-current={y === year ? "true" : undefined}>
-                {y}
-              </Link>
-            ))}
+            {/* Lijstje dat openklapt, zonder JavaScript. key: na een keuze weer dicht. */}
+            <details key={`${sport}-${year ?? "alle"}`} className="group relative">
+              <summary className={`${chip(!!year)} cursor-pointer list-none [&::-webkit-details-marker]:hidden`} aria-label="Kies een jaar">
+                {year ?? "Kies jaar"}
+                <ChevronDown className="size-3.5 transition group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <ul className="card absolute left-0 z-20 mt-1 max-h-72 w-32 overflow-y-auto p-1 shadow-lg" aria-label="Jaren">
+                {years.map((y) => (
+                  <li key={y}>
+                    <Link
+                      href={href(sport, y)}
+                      aria-current={y === year ? "true" : undefined}
+                      className={`block rounded-lg px-3 py-1.5 text-sm tabular-nums hover:bg-zinc-100 ${y === year ? "font-semibold text-zinc-900" : "text-zinc-700"}`}
+                    >
+                      {y}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         )}
       </section>
