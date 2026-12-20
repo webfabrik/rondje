@@ -1,4 +1,4 @@
--- Activiteiten delen via een openbare link (zie docs/adr/0017-openbare-deellinks.md).
+-- Activiteiten delen via een openbare link (zie docs/adr/0018-openbare-deellinks.md).
 -- Een deellink is een willekeurig token; wie het kent ziet de activiteit, ook zonder account.
 -- Wat er zichtbaar is, stelt de eigenaar in op zijn profiel. De database filtert dat zelf,
 -- zodat verborgen gegevens nooit de server verlaten.

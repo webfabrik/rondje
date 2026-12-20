@@ -41,7 +41,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | --- | --- | --- |
 | Website | Next.js 16 (App Router, `cacheComponents`) in `src/`, op Vercel | Lees `node_modules/next/dist/docs/` bij twijfel: deze Next-versie wijkt af van je trainingsdata |
 | Database, auth, opslag | Supabase project `snqpcvavqmjlayvgomkq` (eu-central-1) | Postgres + PostGIS, Auth, Storage, Vault, pg_cron |
-| Connectors | Supabase Edge Functions in `supabase/functions/` | `garmin-sync` (elk uur, en elke 10 min de backfill van de volledige geschiedenis), gedeelde code in `_shared/`. Draait in us-east-1 (`x-region`, ADR 0015) |
+| Connectors | Supabase Edge Functions in `supabase/functions/` | `garmin-sync` (elke 10 min nieuwe activiteiten, en elke 10 min de backfill van de volledige geschiedenis), gedeelde code in `_shared/`. Draait in us-east-1 (`x-region`, ADR 0015) |
 | Beheeracties | Edge Function `admin-users` | Alles wat de service role nodig heeft (uitnodigen, blokkeren, verwijderen) |
 | Routebouwer | Browser → Valhalla (valhalla1.openstreetmap.de, geen sleutel), terugval OSRM. Geen serverfunctie | Logica `src/lib/route-editor.ts`, routers `src/lib/routers/`, UI `src/components/route-editor/` |
 
@@ -67,7 +67,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | `providers`, `connections` | Bronnen en koppelingen per gebruiker; sleutel en bewaard bearer-token in Vault (`save_provider_key`, `save_connection_token`); `error_kind`/`error_count` voor foutmeldingen |
 | `activities`, `activity_streams` | Eigen activiteitenformaat + tijdreeksen (GPS, hoogte, hartslag, snelheid, cadans, vermogen, temperatuur). `activities.route_preview` = SVG-lijntje voor de lijst (trigger) |
 | `sync_runs` | Logboek van synchronisaties |
-| `activity_shares` | Openbare deellinks (token per activiteit). Anon leest alleen via `get_shared_activity(token)`, die `profiles.share_fields`/`share_hide_ends` in de database toepast (ADR 0017) |
+| `activity_shares` | Openbare deellinks (token per activiteit). Anon leest alleen via `get_shared_activity(token)`, die `profiles.share_fields`/`share_hide_ends` in de database toepast (ADR 0018) |
 | `routes` (+ view `routes_geojson`) | Opgeslagen/geplande routes (PostGIS) |
 | `training_plans`, `planned_workouts` | Trainingsplannen |
 | `activity_bests` | Beste tijd per afstand / hoogste vermogen per duur, per activiteit. Trigger op `activity_streams` rekent ze uit bij elke sync (zelfde logica als `stats.ts`) |

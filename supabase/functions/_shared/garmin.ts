@@ -36,10 +36,10 @@ export function friendlyGarminMessage(kind: GarminErrorKind, stage: GarminStage,
       return "Garmin vraagt ons even te wachten (te veel verzoeken). De volgende automatische sync probeert het opnieuw; niet vaker op Nu ophalen drukken.";
     case "garmin_down":
       return stage === "token"
-        ? `Garmin gaf een serverfout${code} bij het aanmelden met je sleutel. Dat is vaak tijdelijk en we proberen het elk uur opnieuw. Heb je de sleutel in Garmin Connect verwijderd of vernieuwd? Plak dan de nieuwe bij Instellingen → Koppelingen.`
-        : `Garmin gaf een serverfout${code} bij het ophalen van activiteiten. Dat is meestal tijdelijk; we proberen het elk uur opnieuw.`;
+        ? `Garmin gaf een serverfout${code} bij het aanmelden met je sleutel. Dat is vaak tijdelijk en we proberen het automatisch opnieuw. Heb je de sleutel in Garmin Connect verwijderd of vernieuwd? Plak dan de nieuwe bij Instellingen → Koppelingen.`
+        : `Garmin gaf een serverfout${code} bij het ophalen van activiteiten. Dat is meestal tijdelijk; we proberen het automatisch opnieuw.`;
     default:
-      return `Ophalen bij Garmin mislukte${code}. We proberen het elk uur opnieuw.`;
+      return `Ophalen bij Garmin mislukte${code}. We proberen het automatisch opnieuw.`;
   }
 }
 
@@ -221,14 +221,29 @@ async function openSession(secret: string, deps: GarminDeps, now: Date) {
   };
 }
 
-/** Eén activiteit downloaden en omzetten. `keepRawFile: false` slaat het .FIT-bestand niet op (backfill). */
+/**
+ * Eén activiteit downloaden en omzetten. `keepRawFile: false` slaat het .FIT-bestand niet op (backfill).
+ * Heeft Garmin geen (leesbaar) .FIT, bv. bij een handmatig ingevoerde activiteit of een oude GPX/TCX-upload,
+ * dan bewaren we de samenvatting uit de lijst. Zo blokkeert één zo'n activiteit nooit de hele sync.
+ */
 async function downloadActivity(
   client: GarminClient,
   s: GarminActivitySummary,
   opts: { keepRawFile: boolean },
 ): Promise<NormalizedActivity> {
-  const fit = extractFit(await client.downloadActivityZip(s.activityId));
-  const parsed = parseFit(fit);
+  let fit: Uint8Array;
+  let parsed: ReturnType<typeof parseFit>;
+  try {
+    fit = extractFit(await client.downloadActivityZip(s.activityId));
+    parsed = parseFit(fit);
+  } catch (e) {
+    // Rate limit, verlopen sleutel of storing: de hele run stoppen en later opnieuw. 404 = geen bestand.
+    if (e instanceof GarminError && e.status !== 404) throw e;
+    const fallback = summaryActivity(s);
+    if (!fallback) throw e;
+    console.warn(`garmin ${s.activityId}: geen bruikbaar .FIT (${e instanceof Error ? e.message : e}), alleen samenvatting`);
+    return fallback;
+  }
   return {
     ...parsed,
     ...summaryOverrides(s),
@@ -342,6 +357,37 @@ export function garminConnector(deps: GarminDeps): Connector {
         },
       };
     },
+  };
+}
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+/** Activiteit uit alleen Garmins samenvatting (zonder tijdreeksen). null als er geen starttijd is. */
+export function summaryActivity(s: GarminActivitySummary): NormalizedActivity | null {
+  const startTime = summaryStart(s);
+  if (!startTime) return null;
+  // avg_cadence is bij lopen al stappen per minuut (zie parseFit), net als Garmins samenvatting.
+  const cadence = num(s.averageRunningCadenceInStepsPerMinute) ?? num(s.averageBikingCadenceInRevPerMinute);
+  return {
+    sport: "other",
+    ...summaryOverrides(s),
+    sourceId: String(s.activityId),
+    name: s.activityName,
+    startTime,
+    elapsedTimeS: num(s.elapsedDuration) ?? num(s.duration),
+    movingTimeS: num(s.movingDuration) ?? num(s.duration),
+    distanceM: num(s.distance),
+    elevationGainM: num(s.elevationGain),
+    elevationLossM: num(s.elevationLoss),
+    avgSpeedMps: num(s.averageSpeed),
+    maxSpeedMps: num(s.maxSpeed),
+    avgHeartRate: num(s.averageHR),
+    maxHeartRate: num(s.maxHR),
+    avgCadence: cadence,
+    avgPowerW: num(s.avgPower),
+    normalizedPowerW: num(s.normPower),
+    calories: num(s.calories),
+    extra: { garminTypeKey: s.activityType?.typeKey, summaryOnly: true },
   };
 }
 

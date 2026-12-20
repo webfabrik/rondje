@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// /deel/<token>: openbare deellinks van activiteiten (zie docs/adr/0017-openbare-deellinks.md).
+// /deel/<token>: openbare deellinks van activiteiten (zie docs/adr/0018-openbare-deellinks.md).
 const PUBLIC_PATHS = ["/login", "/auth", "/deel/"];
 
 export async function proxy(request: NextRequest) {

@@ -98,8 +98,8 @@ async function Settings() {
                 ? garmin.status === "error"
                   ? `Probleem: ${garmin.last_error}`
                   : garmin.last_synced_at
-                    ? `Laatst opgehaald: ${dateTime(garmin.last_synced_at)}. Elk uur automatisch.`
-                    : "Wordt binnen het uur voor het eerst opgehaald."
+                    ? `Laatst opgehaald: ${dateTime(garmin.last_synced_at)}. Automatisch elke 10 minuten.`
+                    : "Wordt binnen 10 minuten voor het eerst opgehaald."
                 : "Koppel met je persoonlijke Garmin API-sleutel."}
             </p>
             {garmin && (

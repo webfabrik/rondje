@@ -39,7 +39,7 @@ of dat al in een chat staat, blijft daar natuurlijk staan.
 
 ## Voor ontwikkelaars
 
-- Besluit: [ADR 0017](../adr/0017-openbare-deellinks.md).
+- Besluit: [ADR 0018](../adr/0018-openbare-deellinks.md).
 - Tabel `activity_shares` (token, activity_id, user_id) en profielkolommen `share_fields` (null = alles) en
   `share_hide_ends`. Migratie `20261220141125_activity_shares.sql`.
 - `get_shared_activity(p_token)`: security definer, uitvoerbaar door `anon`. Filtert in de database; nieuwe

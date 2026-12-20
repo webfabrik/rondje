@@ -1,6 +1,6 @@
 /**
  * garmin-sync: haalt nieuwe Garmin-activiteiten op en slaat ze op.
- * - Elk uur via pg_cron (header x-cron-secret): alle actieve Garmin-koppelingen.
+ * - Elke 10 minuten via pg_cron (header x-cron-secret): alle actieve Garmin-koppelingen.
  * - Handmatig vanaf de website/app (Authorization: Bearer <gebruikers-JWT>): alleen eigen koppeling.
  * - Body {"mode":"backfill"}: volgende batch van de volledige geschiedenis (cron elke 10 min, of de knop).
  * Alle aanroepen sturen `x-region: us-east-1`: vanaf Europese regio's geeft Garmins token-endpoint een 500.
@@ -88,7 +88,7 @@ async function backfillConnection(db: SupabaseClient, conn: ConnectionRow) {
   }
 }
 
-/** Bearer-token per koppeling in Vault, zodat we niet elk uur een nieuw token aanvragen. */
+/** Bearer-token per koppeling in Vault, zodat we niet bij elke run een nieuw token aanvragen. */
 function vaultTokenStore(db: SupabaseClient, connectionId: string): TokenStore {
   return {
     async get() {
@@ -149,7 +149,7 @@ async function syncConnection(db: SupabaseClient, conn: ConnectionRow) {
   } catch (e) {
     const garmin = e instanceof GarminError ? e : null;
     // Gebruiker ziet een begrijpelijke melding; het technische detail gaat naar de logs en sync_runs.
-    const msg = garmin?.message ?? "Er ging iets mis bij het verwerken van je Garmin-activiteiten. We proberen het elk uur opnieuw.";
+    const msg = garmin?.message ?? "Er ging iets mis bij het verwerken van je Garmin-activiteiten. We proberen het automatisch opnieuw.";
     const detail = garmin?.detail ?? (e instanceof Error ? e.message : String(e));
     const kind = garmin?.kind ?? "other";
     console.error(`garmin-sync ${conn.id}: ${kind} ${detail}`);

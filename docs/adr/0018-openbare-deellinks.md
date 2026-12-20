@@ -1,4 +1,4 @@
-# 0017. Openbare deellinks met een geheim token, gefilterd in de database
+# 0018. Openbare deellinks met een geheim token, gefilterd in de database
 
 - Status: Geaccepteerd
 - Datum: 2026-12-20

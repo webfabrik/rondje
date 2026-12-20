@@ -18,7 +18,7 @@ zelf een persoonlijke API-sleutel in Garmin Connect en plak je die in Rondje. Da
 3. Kopieer de sleutel (je ziet hem maar één keer) en plak hem in Rondje bij
    [Instellingen → Koppelingen](/instellingen#koppelingen).
 
-Binnen het uur komen je activiteiten van de **laatste 90 dagen** binnen. Wil je niet wachten, druk dan op
+Binnen 10 minuten komen je activiteiten van de **laatste 90 dagen** binnen. Wil je niet wachten, druk dan op
 **Nu ophalen** bij Activiteiten.
 
 > **Deel je sleutel met niemand**, ook niet in een chat of e-mail. Met de sleutel kan iemand al je Garmin-data
@@ -26,7 +26,9 @@ Binnen het uur komen je activiteiten van de **laatste 90 dagen** binnen. Wil je 
 
 ## Hoe vaak wordt er gesynchroniseerd?
 
-- **Automatisch elk uur**, rond 7 minuten over het hele uur. Je hoeft er niets voor te doen.
+- **Automatisch elke 10 minuten** (om 7, 17, 27 … minuten over het uur). Je hoeft er niets voor te doen.
+  Een nieuwe rit staat dus meestal binnen 10 minuten nadat hij in Garmin Connect verschijnt in Rondje.
+  (Garmin Connect krijgt hem zelf pas als je horloge of fietscomputer heeft gesynchroniseerd via de app.)
 - Per keer worden **maximaal 15 nieuwe activiteiten** gedownload. Heb je er meer (bijvoorbeeld bij de eerste
   keer), dan komt de rest in de volgende uren vanzelf binnen.
 - Activiteiten die al binnen zijn worden overgeslagen. Je krijgt dus nooit dubbele.
@@ -59,7 +61,7 @@ Goed om te weten:
 
 ## Wanneer druk je op Nu ophalen?
 
-Alleen als je niet tot het volgende hele uur wilt wachten:
+Alleen als je niet tot de volgende automatische sync (hooguit 10 minuten) wilt wachten:
 
 - je bent net terug van een rit en wilt hem meteen zien (wacht tot hij in Garmin Connect staat);
 - je hebt net een nieuwe sleutel geplakt en wilt zien of hij werkt;
@@ -74,14 +76,14 @@ verzoeken achter elkaar kan ertoe leiden dat Garmin je even blokkeert (zie Limie
 | --- | --- | --- |
 | Geldigheid sleutel | 30, 90, 180 dagen of 1 jaar (jij kiest) | Daarna werkt de sync niet meer tot je een nieuwe sleutel plakt |
 | Wiens data | Alleen je eigen Garmin-account | Elk clublid koppelt zijn eigen sleutel |
-| Hoe de data binnenkomt | Rondje moet zelf vragen (geen meldingen van Garmin) | Daarom de sync elk uur |
+| Hoe de data binnenkomt | Rondje moet zelf vragen (geen meldingen van Garmin) | Daarom de sync elke 10 minuten |
 | Toegangstoken | 24 uur geldig (of korter als de sleutel eerder verloopt); geen refresh-tokens | Rondje vraagt ongeveer eens per 23 uur een nieuw token aan |
 | Aantal verzoeken | Garmin noemt geen vaste limiet, maar mag die altijd instellen of wijzigen | Bij te veel verzoeken kan Garmin vertragen, weigeren (429) of je toegang tijdelijk blokkeren, zonder waarschuwing |
-| Activiteiten per sync | 15 (eigen keuze in Rondje) | Rest volgt in de volgende uren |
+| Activiteiten per sync | 15 (eigen keuze in Rondje) | Rest volgt bij de volgende syncs |
 | Eerste keer | 90 dagen terug (eigen keuze in Rondje) | Oudere activiteiten via *Volledige geschiedenis importeren* |
 | Volledige geschiedenis | 15 activiteiten per 10 minuten (eigen keuze in Rondje) | Ongeveer 90 per uur; oude .FIT-bestanden worden niet bewaard |
 
-Wat Rondje per uur bij Garmin doet: één keer de lijst met recente activiteiten opvragen, en per nieuwe
+Wat Rondje elke 10 minuten bij Garmin doet: één keer de lijst met recente activiteiten opvragen, en per nieuwe
 activiteit het .FIT-bestand downloaden. Je sleutel zelf werkt niet rechtstreeks: Rondje wisselt hem in voor een
 toegangstoken dat 24 uur geldig is, bewaart dat versleuteld, en vraagt pas een nieuw aan als het binnen een uur
 verloopt. Dat is ruim binnen wat Garmin voor persoonlijk gebruik verwacht.
@@ -97,10 +99,10 @@ Gaat er iets mis, dan zie je bovenaan Activiteiten een rode melding. Wat die bet
 | Melding | Wat er aan de hand is | Wat Rondje doet | Wat jij doet |
 | --- | --- | --- | --- |
 | *Garmin accepteert je API-sleutel niet meer* | Sleutel verlopen of verwijderd in Garmin Connect | Stopt met automatisch proberen | Nieuwe sleutel maken en plakken bij Instellingen → Koppelingen |
-| *Garmin gaf een serverfout bij het aanmelden met je sleutel* | Storing bij Garmin (zie hieronder wat er op 16 december speelde) | Probeert het elk uur opnieuw | Een paar uur afwachten. Blijft het? Meld het, dan zoeken we het uit |
-| *Garmin gaf een serverfout bij het ophalen van activiteiten* | Storing bij Garmin | Probeert het elk uur opnieuw | Niets, afwachten |
-| *Garmin vraagt ons even te wachten* | Te veel verzoeken achter elkaar | Probeert het volgend uur opnieuw | Niet op Nu ophalen drukken, afwachten |
-| *Er ging iets mis bij het verwerken* | Fout in Rondje zelf, bv. een bestand dat niet gelezen kon worden | Probeert het elk uur opnieuw | Blijft het staan? Meld het, met datum en tijd |
+| *Garmin gaf een serverfout bij het aanmelden met je sleutel* | Storing bij Garmin (zie hieronder wat er op 16 december speelde) | Probeert het automatisch opnieuw | Een paar uur afwachten. Blijft het? Meld het, dan zoeken we het uit |
+| *Garmin gaf een serverfout bij het ophalen van activiteiten* | Storing bij Garmin | Probeert het automatisch opnieuw | Niets, afwachten |
+| *Garmin vraagt ons even te wachten* | Te veel verzoeken achter elkaar | Probeert het bij de volgende sync opnieuw | Niet op Nu ophalen drukken, afwachten |
+| *Er ging iets mis bij het verwerken* | Fout in Rondje zelf, bv. een bestand dat niet gelezen kon worden | Probeert het automatisch opnieuw | Blijft het staan? Meld het, met datum en tijd |
 
 Zodra een sync weer lukt, verdwijnt de melding vanzelf. Een nieuwe sleutel plakken wist de melding ook.
 
@@ -120,13 +122,15 @@ Supabase-regio us-east-1 (zie *Voor ontwikkelaars*). Gaat het in Europa weer goe
 - **Wat wordt opgeslagen:** de samenvatting en tijdreeksen (GPS, hoogte, hartslag, snelheid, cadans, vermogen,
   temperatuur) en het originele .FIT-bestand. Je sleutel staat versleuteld opgeslagen en is na het plakken
   niet meer zichtbaar, ook niet voor de beheerder.
+- **Activiteit zonder bestand bij Garmin** (bijvoorbeeld handmatig ingevoerd): Rondje neemt dan alleen de
+  samenvatting over (afstand, tijd, hartslag, …), zonder kaart en grafieken.
 - **Koppeling verwijderen** wist de sleutel en het toegangsbewijs, maar niet je al opgehaalde activiteiten.
 
 ## Voor ontwikkelaars
 
 **Stroom**
 
-1. `pg_cron`-taak `garmin-sync-hourly` (minuut 7, UTC) roept via `pg_net` de Edge Function `garmin-sync` aan met
+1. `pg_cron`-taak `garmin-sync` (elke 10 minuten, minuut 7, 17, …; migratie `*_garmin_sync_elke_10_min.sql`) roept via `pg_net` de Edge Function `garmin-sync` aan met
    header `x-cron-secret` (Vault-geheim `cron_secret`). Die neemt alle koppelingen met `status = 'active'`.
 2. **Nu ophalen** roept dezelfde functie aan met de gebruikers-JWT (`syncGarminNow` in `src/lib/api.ts`);
    dan alleen de eigen koppeling, ook als `status = 'error'`.
@@ -160,15 +164,18 @@ Supabase-regio us-east-1 (zie *Voor ontwikkelaars*). Gaat het in Europa weer goe
   oudste bekeken activiteit. Laatste (onvolle) pagina helemaal verwerkt = `done`.
 - Pauzes: 9 min na een batch, 60 na een 429, 30 na een andere fout; een 401/403 zet `backfill_status = 'paused'`.
 - Backfill-activiteiten krijgen geen `raw_file_path` (geen .FIT in opslag).
+- **Geen .FIT bij Garmin** (handmatig ingevoerde activiteit, oude GPX/TCX-upload, 404 op de download): de
+  connector bewaart dan alleen de samenvatting uit de lijst (`summaryActivity`, `extra.summaryOnly = true`), zonder
+  tijdreeksen. Zo'n activiteit hield tot 20 dec 2026 de hele backfill tegen. 401/403/429/5xx stoppen de run wel.
 
 **Foutsoorten** (`classifyStatus` in `supabase/functions/_shared/garmin.ts`)
 
 | `error_kind` | HTTP | Gedrag |
 | --- | --- | --- |
 | `auth` | 401, 403 | `status = 'error'`, token gewist, cron slaat de koppeling over tot er een nieuwe sleutel is |
-| `rate_limit` | 429 | Volgend uur opnieuw |
-| `garmin_down` | 5xx | Token-aanvraag wordt binnen dezelfde run één keer herhaald (na 2 s); daarna volgend uur |
-| `other` | rest, of fout in eigen code | Volgend uur opnieuw |
+| `rate_limit` | 429 | Volgende run (10 min) opnieuw |
+| `garmin_down` | 5xx | Token-aanvraag wordt binnen dezelfde run één keer herhaald (na 2 s); daarna volgende run |
+| `other` | rest, of fout in eigen code | Volgende run opnieuw |
 
 Weigert Garmin een *bewaard* token (401 op de lijst), dan vraagt de connector één keer een nieuw token aan
 voordat hij opgeeft.
@@ -186,8 +193,8 @@ In de logs van de Edge Function staat per fout een regel `garmin-sync <connectio
 begin van Garmins antwoord. Sleutels en tokens komen nooit in de logs of in `sync_runs`.
 
 **Limieten van Supabase (Free)** voor de functie: maximaal 150 s per aanroep en 2 s CPU-tijd (wachten op
-Garmin telt niet mee). Daarom maximaal 15 downloads per run (`MAX_PER_RUN`). Eén aanroep per uur is
-ongeveer 744 per maand, ver onder het maandquotum.
+Garmin telt niet mee). Daarom maximaal 15 downloads per run (`MAX_PER_RUN`). Eén aanroep per 10 minuten is
+ongeveer 4.500 per maand (plus ~4.500 voor de backfill), ver onder het maandquotum van 500.000.
 
 **Bestanden:** `supabase/functions/garmin-sync/index.ts`, `supabase/functions/_shared/{garmin,fit,store,types}.ts`,
 migraties `*_connector_secrets_and_cron.sql` en `*_garmin_token_cache.sql`, tests in `tests/garmin-connector.test.ts`.

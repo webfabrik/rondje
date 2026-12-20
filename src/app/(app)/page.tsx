@@ -30,7 +30,7 @@ async function Activities() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Activiteiten"
-        subtitle={garmin?.last_synced_at ? `Garmin opgehaald ${dateTime(garmin.last_synced_at)} · automatisch elk uur` : undefined}
+        subtitle={garmin?.last_synced_at ? `Garmin opgehaald ${dateTime(garmin.last_synced_at)} · automatisch elke 10 minuten` : undefined}
         actions={garmin && <SyncButton />}
       />
 
