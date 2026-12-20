@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+// /deel/<token>: openbare deellinks van activiteiten (zie docs/adr/0018-openbare-deellinks.md).
+const PUBLIC_PATHS = ["/login", "/auth", "/deel/"];
 
 export async function proxy(request: NextRequest) {
   // Bevestigingslinks uit e-mails kunnen op elke pagina met ?code= landen.

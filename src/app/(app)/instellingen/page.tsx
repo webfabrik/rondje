@@ -8,6 +8,8 @@ import { GarminKeyForm } from "@/components/GarminKeyForm";
 import { GarminBackfillButton } from "@/components/GarminBackfill";
 import { backfillText } from "@/lib/backfill";
 import { HeartRateForm, PasswordForm, ProfileForm } from "@/components/settings/ProfileForm";
+import { MySharesList, ShareSettingsForm } from "@/components/settings/ShareSettingsForm";
+import { listMyShares } from "@/lib/share-api";
 import { SignOutButton } from "@/components/nav/SignOutButton";
 import { Loading, PageHeader } from "@/components/ui/PageHeader";
 import { dateTime } from "@/lib/format";
@@ -37,7 +39,12 @@ function Section({ id, title, desc, children }: { id: string; title: string; des
 
 async function Settings() {
   const db = await createClient();
-  const [profile, connections, estimatedMax] = await Promise.all([getMyProfile(db), getConnections(db), highestHeartRate(db)]);
+  const [profile, connections, estimatedMax, shares] = await Promise.all([
+    getMyProfile(db),
+    getConnections(db),
+    highestHeartRate(db),
+    listMyShares(db).catch(() => []),
+  ]);
   if (!profile) return null;
   const garmin = connections.find((c) => c.provider_id === "garmin");
   const name = displayName(profile);
@@ -62,6 +69,14 @@ async function Settings() {
 
       <Section id="hartslag" title="Hartslag en zones" desc="Voor de zones op je activiteiten.">
         <HeartRateForm profile={profile} estimatedMax={estimatedMax} />
+      </Section>
+
+      <Section id="delen" title="Delen" desc="Wat anderen zien als je een activiteit deelt met een link.">
+        <ShareSettingsForm profile={profile} />
+        <div className="mt-6 border-t border-zinc-100 pt-5">
+          <h3 className="mb-1 text-sm font-semibold">Gedeelde activiteiten</h3>
+          <MySharesList shares={shares} />
+        </div>
       </Section>
 
       <Section id="koppelingen" title="Koppelingen" desc="Bronnen waar je activiteiten vandaan komen.">

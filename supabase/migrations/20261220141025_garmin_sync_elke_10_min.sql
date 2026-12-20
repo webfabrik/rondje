@@ -1,4 +1,4 @@
--- Nieuwe ritten sneller binnen: de gewone Garmin-sync elke 10 minuten in plaats van elk uur (ADR 0017).
+-- Nieuwe ritten sneller binnen: de gewone Garmin-sync elke 10 minuten in plaats van elk uur (ADR 0018).
 -- Per koppeling kost dat één lijstverzoek per run (token wordt hergebruikt), dus ~6 verzoeken per uur.
 -- Minuut 7, 17, 27, ...: valt tussen de backfill-runs (minuut 2, 12, 22, ...).
 select cron.unschedule('garmin-sync-hourly');

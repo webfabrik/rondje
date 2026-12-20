@@ -8,7 +8,7 @@ import { StreamChart } from "./StreamChart";
 import { formatX } from "./format-value";
 
 /** Kaart, grafieken, splits en beste prestaties, allemaal aan elkaar gekoppeld. */
-export function ActivityAnalysis({ view }: { view: ActivityView }) {
+export function ActivityAnalysis({ view, showMap = true }: { view: ActivityView; showMap?: boolean }) {
   const [hoverPos, setHoverPos] = useState<number | null>(null);
   const [pinned, setPinned] = useState<{ key: string; range: [number, number]; label: string } | null>(null);
   const [preview, setPreview] = useState<[number, number] | null>(null);
@@ -19,18 +19,20 @@ export function ActivityAnalysis({ view }: { view: ActivityView }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="card relative overflow-hidden p-1.5">
-        <ActivityMap coords={view.coords} hoverPos={hoverPos} highlight={highlight} />
-        {pinned && (
-          <button
-            onClick={() => setPinned(null)}
-            className="btn btn-secondary btn-sm absolute top-4 left-4 z-10 shadow-md"
-            aria-label="Markering wissen"
-          >
-            {pinned.label} <X className="size-3.5" />
-          </button>
-        )}
-      </section>
+      {showMap && (
+        <section className="card relative overflow-hidden p-1.5">
+          <ActivityMap coords={view.coords} hoverPos={hoverPos} highlight={highlight} />
+          {pinned && (
+            <button
+              onClick={() => setPinned(null)}
+              className="btn btn-secondary btn-sm absolute top-4 left-4 z-10 shadow-md"
+              aria-label="Markering wissen"
+            >
+              {pinned.label} <X className="size-3.5" />
+            </button>
+          )}
+        </section>
+      )}
 
       {view.series.length > 0 && (
         <section className="card p-4 md:p-5">

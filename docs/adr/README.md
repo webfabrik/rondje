@@ -34,3 +34,4 @@ een keuze niet opnieuw uit te zoeken, en weet iedereen (ook een AI-assistent) wa
 | [0015](0015-garmin-sync-in-us-east-1.md) | Garmin-sync draait in Supabase-regio us-east-1 (EU kreeg 500's van Garmin) | Geaccepteerd |
 | [0016](0016-volledige-geschiedenis-zonder-fit.md) | Volledige Garmin-geschiedenis in batches, zonder oude .FIT-bestanden | Geaccepteerd |
 | [0017](0017-garmin-sync-elke-10-minuten.md) | Garmin-sync elke 10 minuten; activiteit zonder .FIT als samenvatting | Geaccepteerd |
+| [0018](0018-openbare-deellinks.md) | Openbare deellinks met geheim token; de database filtert wat gedeeld wordt | Geaccepteerd |
