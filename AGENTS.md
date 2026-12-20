@@ -95,7 +95,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 ## Design en componenten
 
 - Tailwind v4. Tokens en componentklassen staan in `src/app/globals.css`:
-  kleuren `brand-50…900` (oranje accent), grijs = `zinc`, grafiekkleuren `--color-chart-*`, zones `--color-zone-1…5`.
+  kleuren `brand-50…900` (petrol accent, hexwaarden ook in `src/lib/brand.ts`), grijs = `zinc`, grafiekkleuren `--color-chart-*`, zones `--color-zone-1…5`.
 - Gebruik de klassen `btn` + `btn-primary|btn-secondary|btn-ghost|btn-danger` (+ `btn-sm`), `card` (+ `card-hover`),
   `input`, `label`, `chip`, `page-title`, `section-title`, `stat-label` in plaats van losse stijlen.
 - Gedeelde componenten: `components/ui/PageHeader.tsx` (`PageHeader`, `EmptyState`, `Loading`),

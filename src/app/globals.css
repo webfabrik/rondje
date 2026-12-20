@@ -3,22 +3,22 @@
 
 /*
  * Design-systeem van Rondje. Zie AGENTS.md ("Design en componenten").
- * Accent: brand (oranje), grijs: zinc. Gebruik de componentklassen hieronder
+ * Accent: brand (petrol), grijs: zinc. Gebruik de componentklassen hieronder
  * (btn, card, input, chip, stat) in plaats van losse stijlen per pagina.
  */
 @theme static {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-brand-50: #fff5ed;
-  --color-brand-100: #ffe8d4;
-  --color-brand-200: #ffcda8;
-  --color-brand-300: #ffa970;
-  --color-brand-400: #ff7a37;
-  --color-brand-500: #fc5a10;
-  --color-brand-600: #ed4006;
-  --color-brand-700: #c42f07;
-  --color-brand-800: #9c270e;
-  --color-brand-900: #7e240f;
+  --color-brand-50: #effcfb;
+  --color-brand-100: #d0f5f2;
+  --color-brand-200: #a2eae6;
+  --color-brand-300: #67d6d3;
+  --color-brand-400: #2fb9ba;
+  --color-brand-500: #159a9e;
+  --color-brand-600: #0f7c82;
+  --color-brand-700: #11636a;
+  --color-brand-800: #144f56;
+  --color-brand-900: #154349;
 
   /* Vaste kleuren voor grafieken en zones */
   --color-chart-elevation: #64748b;
@@ -110,10 +110,10 @@ body {
     @apply inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-700;
   }
   .page-title {
-    @apply text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl;
+    @apply text-2xl font-bold tracking-tight text-brand-700 md:text-3xl;
   }
   .section-title {
-    @apply text-base font-semibold tracking-tight text-zinc-900;
+    @apply text-base font-semibold tracking-tight text-brand-800;
   }
   .stat-label {
     @apply text-[11px] font-semibold tracking-wider text-zinc-500 uppercase;

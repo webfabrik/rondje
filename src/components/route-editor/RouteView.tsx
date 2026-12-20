@@ -2,6 +2,7 @@
 // Opgeslagen route bekijken: kaart en hoogteprofiel gekoppeld (hover), plus ondergrond en wegtype.
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
+import { ROUTE_COLOR } from "@/lib/brand";
 import { SURFACES, WAYTYPES, breakdown, estimateSeconds, fromSaved, maxGradient, mergeLegs, nearestDistance, pointAt, type Surface, type WayType } from "@/lib/route-editor";
 import { baseStyle, isBasemap } from "@/lib/map-styles";
 import type { LngLat, PlanProfile } from "@/lib/routing";
@@ -43,9 +44,9 @@ export function RouteView({
       m.addSource("route", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: merged.coords } } });
       m.addSource("hover", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       m.addLayer({ id: "casing", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": 8 } });
-      m.addLayer({ id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fc4c02", "line-width": 4.5 } });
+      m.addLayer({ id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ROUTE_COLOR, "line-width": 4.5 } });
       m.addLayer({ id: "hit", type: "line", source: "route", paint: { "line-opacity": 0, "line-width": 20 } });
-      m.addLayer({ id: "hover", type: "circle", source: "hover", paint: { "circle-radius": 7, "circle-color": "#fc4c02", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } });
+      m.addLayer({ id: "hover", type: "circle", source: "hover", paint: { "circle-radius": 7, "circle-color": ROUTE_COLOR, "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } });
       const end = merged.coords[merged.coords.length - 1];
       for (const [p, role] of [[end, "end"], [merged.coords[0], "start"]] as const) {
         const e = markerElement();

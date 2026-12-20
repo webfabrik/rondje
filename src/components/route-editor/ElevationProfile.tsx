@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useRef } from "react";
 import { gradientColor, gradients } from "@/lib/route-editor";
+import { ROUTE_COLOR } from "@/lib/brand";
 
 const W = 1000;
 const H = 200;
@@ -80,7 +81,7 @@ export function ElevationProfile({
           {tip && (
             <>
               <line x1={tip.x} x2={tip.x} y1={0} y2={H} stroke="#18181b" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-              {tip.e != null && <circle cx={tip.x} cy={tip.y} r={4} fill="#fc4c02" stroke="#fff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+              {tip.e != null && <circle cx={tip.x} cy={tip.y} r={4} fill={ROUTE_COLOR} stroke="#fff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
             </>
           )}
         </svg>

@@ -2,6 +2,7 @@
 // Alleen server-side (next/og). Tekent route en hoogteprofiel als SVG; geen kaarttegels.
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "@/config";
+import { BRAND } from "./brand";
 import { buildSummary } from "./activity-view";
 import { SPORT_LABEL, distanceUnit, distanceValue, durationShort, elevation, pace, speed, usesPace } from "./format";
 import { elevationPath, routePath } from "./share";
@@ -10,8 +11,8 @@ import type { CARD_FORMATS } from "./share-card-formats";
 
 type Format = (typeof CARD_FORMATS)[number];
 
-const BRAND = "#fc5a10";
-const BRAND_LIGHT = "#ffa970";
+const ACCENT = BRAND[400];
+const ACCENT_LIGHT = BRAND[300];
 
 // Inter (vet) via Google Fonts; lukt dat niet, dan valt next/og terug op het standaardlettertype.
 let fontsPromise: Promise<{ name: string; data: ArrayBuffer; weight: 400 | 700 | 800; style: "normal" }[]> | null = null;
@@ -77,7 +78,7 @@ function LogoMark({ size }: { size: number }) {
           width: size,
           height: size,
           borderRadius: size * 0.3,
-          background: `linear-gradient(135deg, ${BRAND}, #c42f07)`,
+          background: `linear-gradient(135deg, ${BRAND[500]}, ${BRAND[700]})`,
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -95,8 +96,8 @@ function LogoMark({ size }: { size: number }) {
 function Route({ d, w, h, stroke }: { d: string; w: number; h: number; stroke: number }) {
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none">
-      <path d={d} stroke={BRAND} strokeOpacity={0.25} strokeWidth={stroke * 3.2} strokeLinecap="round" strokeLinejoin="round" />
-      <path d={d} stroke={BRAND} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} stroke={ACCENT} strokeOpacity={0.25} strokeWidth={stroke * 3.2} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} stroke={ACCENT} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -125,7 +126,7 @@ export async function renderShareCard(s: SharedActivity | null, f: Format, heade
   const { width: W, height: H } = f;
   const landscape = f.key === "liggend";
   const pad = landscape ? 56 : 72;
-  const bg = `radial-gradient(circle at 30% 20%, #3f1d0c 0%, #18181b 55%, #09090b 100%)`;
+  const bg = `radial-gradient(circle at 30% 20%, ${BRAND[900]} 0%, #18181b 55%, #09090b 100%)`;
   const opts = { width: W, height: H, fonts: fonts.length ? fonts : undefined, headers };
 
   if (!s) {
@@ -159,7 +160,7 @@ export async function renderShareCard(s: SharedActivity | null, f: Format, heade
 
   const header = (
     <div style={{ display: "flex", flexDirection: "column" }}>
-      <div style={{ display: "flex", fontSize: landscape ? 24 : 32, color: BRAND_LIGHT, fontWeight: 700 }}>
+      <div style={{ display: "flex", fontSize: landscape ? 24 : 32, color: ACCENT_LIGHT, fontWeight: 700 }}>
         {who} · {SPORT_LABEL[a.sport as keyof typeof SPORT_LABEL] ?? a.sport}
       </div>
       <div

@@ -110,7 +110,7 @@ export function NewPlanForm({ today, fitness }: { today: string; fitness: Record
               type="button"
               key={p.label}
               onClick={() => setGoalKm(String(p.km))}
-              className="rounded border border-zinc-200 px-2 py-0.5 text-xs hover:border-orange-300"
+              className="rounded border border-zinc-200 px-2 py-0.5 text-xs hover:border-brand-300"
             >
               {p.label}
             </button>
@@ -186,7 +186,7 @@ export function NewPlanForm({ today, fitness }: { today: string; fitness: Record
       <div className="sm:col-span-2">
         <button
           disabled={busy}
-          className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
         >
           {busy ? "Bezig…" : "Plan maken"}
         </button>

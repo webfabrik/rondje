@@ -1,6 +1,8 @@
 // HTML-elementen voor de punten op de kaart, in de stijl van Strava/Komoot:
 // groene startstip, genummerde zwarte tussenpunten en een geblokte finishvlag.
 
+import { ROUTE_COLOR } from "@/lib/brand";
+
 export type MarkerRole = "start" | "via" | "end";
 
 export function markerElement(): HTMLDivElement {
@@ -19,7 +21,7 @@ export function styleMarker(el: HTMLElement, role: MarkerRole, n: number, select
   if (el.dataset.key === key) return;
   el.dataset.key = key;
   const dot = el.firstElementChild as HTMLDivElement;
-  const ring = selected ? "0 0 0 3px #fc4c02, 0 1px 4px rgba(0,0,0,.45)" : "0 1px 4px rgba(0,0,0,.45)";
+  const ring = selected ? `0 0 0 3px ${ROUTE_COLOR}, 0 1px 4px rgba(0,0,0,.45)` : "0 1px 4px rgba(0,0,0,.45)";
   dot.textContent = "";
   dot.style.cssText = "";
   dot.style.boxShadow = ring;

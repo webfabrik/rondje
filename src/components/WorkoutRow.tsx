@@ -82,7 +82,7 @@ function WorkoutFields({
       />
       <button
         disabled={busy}
-        className="rounded-md bg-orange-600 px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
+        className="rounded-md bg-brand-600 px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
       >
         {saveLabel}
       </button>
@@ -117,7 +117,7 @@ function RouteLine({
     return (
       <div className="flex w-full flex-wrap items-center gap-2 pl-9 text-xs text-zinc-600">
         🗺️ Route:{" "}
-        <Link href={`/routes/${routes.linked.id}`} className="text-orange-700 underline">
+        <Link href={`/routes/${routes.linked.id}`} className="text-brand-700 underline">
           {kmLabel(routes.linked)}
         </Link>
         <button onClick={() => onChange(null)} className="underline">
@@ -140,7 +140,7 @@ function RouteLine({
           <Link href={`/routes/${routes.suggestion.id}`} className="underline">
             {kmLabel(routes.suggestion)}
           </Link>
-          <button onClick={() => onChange(routes.suggestion!.id)} className="font-medium text-orange-700 underline">
+          <button onClick={() => onChange(routes.suggestion!.id)} className="font-medium text-brand-700 underline">
             koppelen
           </button>
           <span className="text-zinc-300">|</span>
@@ -190,7 +190,7 @@ export function WorkoutRow({
 
   if (editing)
     return (
-      <li className="rounded-md border border-orange-200 bg-orange-50 p-3">
+      <li className="rounded-md border border-brand-200 bg-brand-50 p-3">
         <WorkoutFields
           initial={w}
           saveLabel="Opslaan"
@@ -207,7 +207,7 @@ export function WorkoutRow({
   return (
     <li
       className={`flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm ${
-        w.date === today ? "border-orange-400 bg-white" : "border-zinc-200 bg-white"
+        w.date === today ? "border-brand-400 bg-white" : "border-zinc-200 bg-white"
       } ${done ? "opacity-80" : ""}`}
     >
       <button
@@ -271,7 +271,7 @@ export function AddWorkout({ planId, defaultDate }: { planId: string; defaultDat
       </button>
     );
   return (
-    <div className="rounded-md border border-orange-200 bg-orange-50 p-3">
+    <div className="rounded-md border border-brand-200 bg-brand-50 p-3">
       <WorkoutFields
         initial={{ date: defaultDate, kind: "easy", distance_m: null, notes: null }}
         saveLabel="Toevoegen"
