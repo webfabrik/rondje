@@ -15,6 +15,7 @@ import {
   type ActivityFilter,
   type Label,
 } from "@/lib/activity-filter";
+import { FilterPanel } from "./FilterPanel";
 
 const SPORTS: Sport[] = ["ride", "run", "swim", "walk", "hike", "other"];
 const ICON: Record<Label, typeof Star> = {
@@ -39,72 +40,92 @@ function chipClass(active: boolean) {
 export function FilterBar({ filter, total }: { filter: ActivityFilter; total: number }) {
   const hidden = [...filterParams({ ...filter, q: undefined }).entries()];
   const buckets = distanceBuckets(filter.sport);
+  const activeCount =
+    (filter.sport ? 1 : 0) + (filter.minKm !== undefined || filter.maxKm !== undefined ? 1 : 0) + filter.labels.length;
+  const search = (
+    <form action="/" className="relative" role="search">
+      {hidden.map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
+      <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400" aria-hidden="true" />
+      <input
+        type="search"
+        name="q"
+        defaultValue={filter.q ?? ""}
+        placeholder="Zoek op naam"
+        aria-label="Zoek op naam"
+        className="input pl-10"
+      />
+    </form>
+  );
   return (
     <section aria-label="Filters" className="flex flex-col gap-2.5">
-      <form action="/" className="relative" role="search">
-        {hidden.map(([k, v]) => (
-          <input key={k} type="hidden" name={k} value={v} />
-        ))}
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400" aria-hidden="true" />
-        <input
-          type="search"
-          name="q"
-          defaultValue={filter.q ?? ""}
-          placeholder="Zoek op naam, bv. Rondje Noordwijk"
-          aria-label="Zoek op naam"
-          className="input pl-10"
-        />
-      </form>
-
-      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0" aria-label="Sport">
-        <Link href={filterHref({ ...filter, sport: undefined, minKm: undefined, maxKm: undefined })} className={chipClass(!filter.sport)} aria-current={!filter.sport ? "true" : undefined}>
-          Alles
-        </Link>
-        {SPORTS.map((s) => (
+      <FilterPanel search={search} activeCount={activeCount}>
+        <div className="flex flex-wrap gap-2" aria-label="Sport" role="group">
           <Link
-            key={s}
-            href={filterHref({ ...filter, sport: filter.sport === s ? undefined : s, minKm: undefined, maxKm: undefined })}
-            className={chipClass(filter.sport === s)}
-            aria-current={filter.sport === s ? "true" : undefined}
+            href={filterHref({ ...filter, sport: undefined, minKm: undefined, maxKm: undefined })}
+            className={chipClass(!filter.sport)}
+            aria-current={!filter.sport ? "true" : undefined}
           >
-            {SPORT_LABEL[s]}
+            Alles
           </Link>
-        ))}
-      </div>
-
-      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0" aria-label="Afstand">
-        {buckets.map(([min, max]) => {
-          const active = (filter.minKm ?? 0) === min && filter.maxKm === max && (filter.minKm !== undefined || filter.maxKm !== undefined);
-          return (
+          {SPORTS.map((s) => (
             <Link
-              key={`${min}-${max}`}
-              href={filterHref(active ? { ...filter, minKm: undefined, maxKm: undefined } : { ...filter, minKm: min || undefined, maxKm: max })}
-              className={chipClass(active)}
-              aria-current={active ? "true" : undefined}
+              key={s}
+              href={filterHref({ ...filter, sport: filter.sport === s ? undefined : s, minKm: undefined, maxKm: undefined })}
+              className={chipClass(filter.sport === s)}
+              aria-current={filter.sport === s ? "true" : undefined}
             >
-              {distanceLabel(min, max)}
+              {SPORT_LABEL[s]}
             </Link>
-          );
-        })}
-      </div>
+          ))}
+        </div>
 
-      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0" aria-label="Labels">
-        {LABELS.map((l) => {
-          const Icon = ICON[l];
-          const active = filter.labels.includes(l);
-          return (
-            <Link
-              key={l}
-              href={filterHref(toggleLabel(filter, l))}
-              className={chipClass(active)}
-              title={LABEL_TITLE[l]}
-              aria-current={active ? "true" : undefined}
-            >
-              <Icon className="size-3.5" aria-hidden="true" /> {LABEL_TEXT[l]}
-            </Link>
-          );
-        })}
-      </div>
+        <div role="group" aria-labelledby="filter-afstand">
+          <h3 id="filter-afstand" className="mb-2 text-sm font-semibold text-zinc-500">
+            Afstand
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {buckets.map(([min, max]) => {
+              const active =
+                (filter.minKm ?? 0) === min && filter.maxKm === max && (filter.minKm !== undefined || filter.maxKm !== undefined);
+              return (
+                <Link
+                  key={`${min}-${max}`}
+                  href={filterHref(active ? { ...filter, minKm: undefined, maxKm: undefined } : { ...filter, minKm: min || undefined, maxKm: max })}
+                  className={chipClass(active)}
+                  aria-current={active ? "true" : undefined}
+                >
+                  {distanceLabel(min, max)}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        <div role="group" aria-labelledby="filter-labels">
+          <h3 id="filter-labels" className="mb-2 text-sm font-semibold text-zinc-500">
+            Toon alleen
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {LABELS.map((l) => {
+              const Icon = ICON[l];
+              const active = filter.labels.includes(l);
+              return (
+                <Link
+                  key={l}
+                  href={filterHref(toggleLabel(filter, l))}
+                  className={chipClass(active)}
+                  title={LABEL_TITLE[l]}
+                  aria-current={active ? "true" : undefined}
+                >
+                  <Icon className="size-3.5" aria-hidden="true" /> {LABEL_TEXT[l]}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </FilterPanel>
 
       {isFiltered(filter) && (
         <p className="flex items-center gap-2 text-sm text-zinc-500">
