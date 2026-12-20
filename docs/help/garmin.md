@@ -59,6 +59,16 @@ Goed om te weten:
 - Je kunt de import later nog een keer starten ("Opnieuw controleren"); wat al binnen is wordt overgeslagen.
 - Beste prestaties, records en inzichten worden voor elke geïmporteerde activiteit meteen bijgewerkt.
 
+## Activiteiten die alleen in Strava staan
+
+Heb je een tijd met een ander horloge gesport (bijvoorbeeld een Apple Watch), dan staan die activiteiten niet
+bij Garmin. Zulke activiteiten kunnen eenmalig uit Strava worden overgezet. Ze krijgen in Rondje de bron
+**Strava** (zie het label bovenaan de activiteit) en tellen gewoon mee in records en inzichten.
+
+- Er wordt alleen overgezet wat **niet al via Garmin binnenkomt**, zodat er geen dubbele activiteiten ontstaan.
+- Korte of binnenactiviteiten zonder GPS komen binnen als samenvatting (afstand, tijd, hartslag), zonder grafieken.
+- Er is (nog) geen vaste Strava-koppeling: nieuwe activiteiten komen via Garmin binnen.
+
 ## Wanneer druk je op Nu ophalen?
 
 Alleen als je niet tot de volgende automatische sync (hooguit 10 minuten) wilt wachten:

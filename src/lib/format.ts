@@ -133,3 +133,10 @@ export function durationShort(s?: number | null): string {
   if (h) return `${h}u ${String(m).padStart(2, "0")}m`;
   return `${m}m ${String(sec).padStart(2, "0")}s`;
 }
+
+/** Naam van de bron van een activiteit (providers.id), zoals de site die toont. */
+const PROVIDER_LABEL: Record<string, string> = { garmin: "Garmin", strava: "Strava" };
+
+export function providerLabel(id: string): string {
+  return PROVIDER_LABEL[id] ?? id;
+}
