@@ -120,6 +120,9 @@ export interface GarminActivitySummary {
   activityName?: string;
   startTimeGMT?: string;
   activityType?: { typeKey?: string };
+  /** race, specialEvent, training, uncategorized, … (Garmins "soort evenement"). */
+  eventType?: { typeKey?: string };
+  favorite?: boolean;
   [k: string]: unknown;
 }
 
@@ -250,7 +253,7 @@ async function downloadActivity(
     sourceId: String(s.activityId),
     name: s.activityName ?? parsed.name,
     rawFile: opts.keepRawFile ? { format: "fit", data: fit } : undefined,
-    extra: { garminTypeKey: s.activityType?.typeKey },
+    extra: garminExtra(s),
   };
 }
 
@@ -387,8 +390,20 @@ export function summaryActivity(s: GarminActivitySummary): NormalizedActivity | 
     avgPowerW: num(s.avgPower),
     normalizedPowerW: num(s.normPower),
     calories: num(s.calories),
-    extra: { garminTypeKey: s.activityType?.typeKey, summaryOnly: true },
+    extra: { ...garminExtra(s), summaryOnly: true },
   };
+}
+
+/**
+ * Extra velden uit Garmins samenvatting. eventType en favoriet zet de database om naar de labels
+ * wedstrijd/evenement en favoriet (trigger activities_garmin_labels).
+ */
+export function garminExtra(s: GarminActivitySummary): Record<string, unknown> {
+  const extra: Record<string, unknown> = { garminTypeKey: s.activityType?.typeKey };
+  const event = s.eventType?.typeKey;
+  if (event && event !== "uncategorized") extra.garminEventType = event;
+  if (s.favorite === true) extra.garminFavorite = true;
+  return extra;
 }
 
 /** Garmin's typeKey is specifieker dan de FIT-sport (bv. trail_running, gravel_cycling). */

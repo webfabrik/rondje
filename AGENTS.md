@@ -65,7 +65,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | `profiles` | Eén per gebruiker: naam, `role` (`admin`/`member`), `units`, hartslaginstellingen (`max_heart_rate`, `hr_zones`) |
 | `invites` | Uitgenodigde e-mailadressen. Een trigger op `auth.users` weigert accounts zonder uitnodiging |
 | `providers`, `connections` | Bronnen en koppelingen per gebruiker; sleutel en bewaard bearer-token in Vault (`save_provider_key`, `save_connection_token`); `error_kind`/`error_count` voor foutmeldingen |
-| `activities`, `activity_streams` | Eigen activiteitenformaat + tijdreeksen (GPS, hoogte, hartslag, snelheid, cadans, vermogen, temperatuur). `activities.route_preview` = SVG-lijntje voor de lijst (trigger) |
+| `activities`, `activity_streams` | Eigen activiteitenformaat + tijdreeksen (GPS, hoogte, hartslag, snelheid, cadans, vermogen, temperatuur). `activities.route_preview` = SVG-lijntje voor de lijst (trigger). Labels `favorite`, `event_type`; `route_group` (zelfde rondje) en `route_id` (volgt opgeslagen route) zet een trigger. Lijst en tijdlijn via `search_activities`/`activity_months` |
 | `sync_runs` | Logboek van synchronisaties |
 | `activity_shares` | Openbare deellinks (token per activiteit). Anon leest alleen via `get_shared_activity(token)`, die `profiles.share_fields`/`share_hide_ends` in de database toepast (ADR 0018) |
 | `routes` (+ view `routes_geojson`) | Opgeslagen/geplande routes (PostGIS) |
@@ -123,7 +123,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 
 ## Pagina's
 
-`/` activiteiten (met routelijntje en highlights) · `/inzichten` totalen, trend, vorm, records, mijlpalen · `/activiteit/[id]` detail (kaart gekoppeld aan grafieken, splits, zones, beste prestaties) ·
+`/` activiteiten (filters in de URL, oneindig scrollen, tijdlijn per maand; `src/lib/activity-filter.ts`, ADR 0019) · `/inzichten` totalen, trend, vorm, records, mijlpalen · `/activiteit/[id]` detail (kaart gekoppeld aan grafieken, splits, zones, beste prestaties) ·
 `/deel/[token]` openbare deelpagina (zonder login, + `kaartje?formaat=` PNG en `opengraph-image`) ·
 `/routes`, `/routes/[id]`, `/routes/plannen` · `/trainingsplan` · `/jij` (mobiele verzamelpagina) · `/instellingen` (profiel, eenheden, hartslag,
 koppelingen, account) · `/help`, `/help/[onderwerp]` · `/beheer` (alleen admins) · `/login`, `/welkom`, `/auth/confirm` (knop die een eenmalige link verzilvert).

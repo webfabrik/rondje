@@ -5,6 +5,7 @@ import type { HighlightChip } from "@/lib/insights";
 import { SportIcon } from "@/components/ui/SportIcon";
 import { HighlightChips } from "@/components/insights/HighlightChips";
 import { RoutePreview } from "./RoutePreview";
+import { ActivityBadges } from "./ActivityBadges";
 
 const LINE: Record<string, string> = {
   run: "text-brand-500",
@@ -50,7 +51,12 @@ export function ActivityCard({ a, units, chips = [] }: { a: ActivityListItem; un
             {relativeDay(a.start_time)} om {timeOfDay(a.start_time)} · {SPORT_LABEL[a.sport]}
           </div>
         </div>
-        <HighlightChips chips={chips} />
+        {(chips.length > 0 || a.favorite || a.event_type || (a.repeat_count ?? 0) > 1 || a.route_id) && (
+          <div className="flex flex-wrap gap-1.5">
+            <ActivityBadges a={a} />
+            <HighlightChips chips={chips} />
+          </div>
+        )}
       </div>
       <dl
         data-testid="activity-stats"

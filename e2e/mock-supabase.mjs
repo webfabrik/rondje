@@ -50,7 +50,7 @@ const byId = (id) => Object.values(USERS).find((u) => u.user.id === id);
 // Activiteiten van LIST_USER: bewust met ontbrekende afstand, stijging of tijd.
 const ACTIVITIES = [
   { id: "a1", name: "Rit met alles", sport: "ride", distance_m: 75160, moving_time_s: 9540, elevation_gain_m: 159 },
-  { id: "a2", name: "Loopband", sport: "run", distance_m: 2320, moving_time_s: 783, elevation_gain_m: null },
+  { id: "a2", name: "Loopband", sport: "run", distance_m: 2320, moving_time_s: 783, elevation_gain_m: null, favorite: true },
   { id: "a3", name: "Roeien binnen", sport: "other", distance_m: null, moving_time_s: 517, elevation_gain_m: null },
 ].map((a, i) => ({
   sub_sport: null,
@@ -59,8 +59,25 @@ const ACTIVITIES = [
   avg_heart_rate: null,
   provider_id: "garmin",
   route_preview: null,
+  favorite: false,
+  event_type: null,
+  route_group: null,
+  route_id: null,
+  repeat_count: 0,
   ...a,
 }));
+
+// search_activities / activity_months: genoeg van de filters om de lijst te testen.
+function filterActivities(f = {}) {
+  return ACTIVITIES.filter(
+    (a) =>
+      (!f.sport || a.sport === f.sport) &&
+      (!f.favorite || a.favorite) &&
+      (!f.q || (a.name ?? "").toLowerCase().includes(String(f.q).toLowerCase())) &&
+      (f.min_m == null || (a.distance_m ?? 0) >= f.min_m) &&
+      (f.max_m == null || (a.distance_m ?? 0) < f.max_m),
+  );
+}
 
 // Activiteit met GPS voor de detailpagina en de deelknop (id moet een uuid zijn).
 export const DETAIL_ID = "00000000-0000-4000-8000-0000000000a1";
@@ -252,6 +269,27 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, [
       { user_id: lijst.user.id, first_activity_at: ACTIVITIES.at(-1).start_time, backfill_status: "running", backfill_before: "2025-03-01T00:00:00Z", backfill_count: 42 },
     ]);
+  }
+
+  // --- Activiteitenlijst met filters en tijdlijn ---
+  if (path === "/rest/v1/rpc/search_activities" || path === "/rest/v1/rpc/activity_months") {
+    const body = await readBody(req);
+    const me = whoami(req);
+    let rows = me === USERS[LIST_USER.email] ? filterActivities(body.f) : [];
+    if (path.endsWith("activity_months")) {
+      const months = new Map();
+      for (const a of rows) {
+        const key = `${a.start_time.slice(0, 7)}-01`;
+        const m = months.get(key) ?? { month: key, activities: 0, distance_m: 0 };
+        m.activities += 1;
+        m.distance_m += a.distance_m ?? 0;
+        months.set(key, m);
+      }
+      return send(res, 200, [...months.values()]);
+    }
+    if (body.p_before) rows = rows.filter((a) => a.start_time < body.p_before);
+    if (body.p_after) rows = rows.filter((a) => a.start_time > body.p_after).reverse();
+    return send(res, 200, rows.slice(0, body.p_limit ?? 30));
   }
 
   // --- Openbare deellink (ook zonder ingelogde gebruiker) ---

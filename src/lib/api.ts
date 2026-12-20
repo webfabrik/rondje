@@ -17,7 +17,18 @@ export interface ActivityListItem {
   provider_id: string;
   /** Kleine SVG-lijn van de route (database-trigger), null zonder GPS. */
   route_preview: RoutePreview | null;
+  /** Labels (migratie activiteiten_bladeren). Optioneel: oudere queries halen ze niet op. */
+  favorite?: boolean;
+  event_type?: EventType | null;
+  /** Zelfde rondje als andere activiteiten (id van de eerste in de groep). */
+  route_group?: string | null;
+  /** Opgeslagen route die deze activiteit volgt. */
+  route_id?: string | null;
+  /** Hoe vaak je dit rondje in totaal hebt gedaan (0 = niet herhaald). */
+  repeat_count?: number;
 }
+
+export type EventType = "race" | "event";
 
 export interface RoutePreview {
   /** SVG-pad in een vak van w bij h (max. 100). */
@@ -75,6 +86,7 @@ export interface Connection {
 
 const LIST_COLS =
   "id, name, sport, sub_sport, start_time, distance_m, moving_time_s, elapsed_time_s, elevation_gain_m, avg_heart_rate, provider_id, route_preview";
+const LABEL_COLS = "favorite, event_type, route_group, route_id";
 
 export async function listActivities(db: SupabaseClient, opts: { limit?: number; sport?: Sport } = {}) {
   let q = db.from("activities").select(LIST_COLS).order("start_time", { ascending: false }).limit(opts.limit ?? 100);
@@ -84,11 +96,55 @@ export async function listActivities(db: SupabaseClient, opts: { limit?: number;
   return (data ?? []) as ActivityListItem[];
 }
 
+/**
+ * Eén pagina van de gefilterde lijst (functie search_activities). `before`: ouder dan dit tijdstip,
+ * nieuwste eerst. `after`: nieuwer dan dit tijdstip, ook nieuwste eerst teruggegeven.
+ */
+export async function searchActivities(
+  db: SupabaseClient,
+  filter: Record<string, string | number | boolean>,
+  opts: { before?: string; after?: string; limit?: number } = {},
+) {
+  const { data, error } = await db.rpc("search_activities", {
+    f: filter,
+    p_before: opts.before ?? null,
+    p_after: opts.after ?? null,
+    p_limit: opts.limit ?? 30,
+  });
+  if (error) throw error;
+  const rows = (data ?? []) as ActivityListItem[];
+  return opts.after ? rows.reverse() : rows;
+}
+
+/** Aantal activiteiten en afstand per maand met hetzelfde filter (functie activity_months). */
+export async function activityMonths(db: SupabaseClient, filter: Record<string, string | number | boolean>) {
+  const { data, error } = await db.rpc("activity_months", { f: filter });
+  if (error) throw error;
+  return (data ?? []) as { month: string; activities: number; distance_m: number }[];
+}
+
+/** Favoriet en wedstrijd/evenement zelf zetten. */
+export async function setActivityLabels(
+  db: SupabaseClient,
+  id: string,
+  labels: { favorite?: boolean; event_type?: EventType | null },
+) {
+  const { error } = await db.from("activities").update(labels).eq("id", id);
+  if (error) throw error;
+}
+
+/** Hoe vaak je een rondje (route_group) hebt gedaan. */
+export async function courseCount(db: SupabaseClient, group: string) {
+  const { count, error } = await db.from("activities").select("id", { count: "exact", head: true }).eq("route_group", group);
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function getActivity(db: SupabaseClient, id: string) {
   const { data, error } = await db
     .from("activities")
     .select(
-      `${LIST_COLS}, elevation_loss_m, avg_speed_mps, max_speed_mps, normalized_power_w, max_heart_rate, avg_cadence, avg_power_w, calories, raw_file_path`,
+      `${LIST_COLS}, ${LABEL_COLS}, elevation_loss_m, avg_speed_mps, max_speed_mps, normalized_power_w, max_heart_rate, avg_cadence, avg_power_w, calories, raw_file_path`,
     )
     .eq("id", id)
     .maybeSingle();

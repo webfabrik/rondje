@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Download } from "lucide-react";
+import { ChevronLeft, Download, Repeat } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getActivity, getStreams, highestHeartRate, rawFileUrl, routesForActivity } from "@/lib/api";
+import { courseCount, getActivity, getStreams, highestHeartRate, rawFileUrl, routesForActivity } from "@/lib/api";
+import { filterHref } from "@/lib/activity-filter";
+import { ActivityLabels } from "@/components/activity/ActivityLabels";
 import { getShareForActivity } from "@/lib/share-api";
 import { shareSummary } from "@/lib/share";
 import { getMyProfile } from "@/lib/profile-api";
@@ -38,6 +40,7 @@ async function Activity({ params }: { params: Promise<{ id: string }> }) {
   if (!a) notFound();
   const units: Units = profile?.units ?? "metric";
   const maxHr = profile?.max_heart_rate ?? (await highestHeartRate(db));
+  const repeats = a.route_group ? await courseCount(db, a.route_group).catch(() => 0) : 0;
   const fitUrl = a.raw_file_path ? await rawFileUrl(db, a.raw_file_path).catch(() => null) : null;
   const sum = buildSummary(a, s, { maxHr, zoneBounds: profile?.hr_zones ?? null });
   const view = s?.time_s?.length ? buildView(a, s, units) : null;
@@ -59,10 +62,20 @@ async function Activity({ params }: { params: Promise<{ id: string }> }) {
                 <span className="chip">{SPORT_LABEL[a.sport]}</span>
                 {a.sub_sport && <span className="chip">{subSport(a.sub_sport)}</span>}
                 <span className="chip">{a.provider_id === "garmin" ? "Garmin" : a.provider_id}</span>
+                {repeats > 1 && a.route_group && (
+                  <Link
+                    href={filterHref({ labels: [], group: a.route_group })}
+                    className="chip bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                    title="Bekijk alle keren dat je dit rondje deed"
+                  >
+                    <Repeat className="size-3" aria-hidden="true" /> {repeats}× gedaan
+                  </Link>
+                )}
               </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <ActivityLabels activityId={a.id} favorite={a.favorite ?? false} eventType={a.event_type ?? null} />
             <ShareButton
               activityId={a.id}
               title={a.name ?? SPORT_LABEL[a.sport]}
