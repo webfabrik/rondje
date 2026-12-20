@@ -19,6 +19,7 @@ import {
   monthName,
   parseFilter,
   parseMonth,
+  speedFilterLabel,
   toggleLabel,
 } from "../src/lib/activity-filter.ts";
 
@@ -96,6 +97,38 @@ test("buildTimeline: jaren nieuwste eerst, alle twaalf maanden", () => {
   assert.equal(t[1].months[5].key, "2017-06");
   assert.equal(t[1].months[5].activities, 2);
   assert.equal(t[1].months[4].activities, 0);
+});
+
+test("snelheid en plek (vanuit Inzichten) gaan heen en terug via de URL", () => {
+  const f = parseFilter({ sport: "ride", snelheid: "25-27.5", bij: "4.44123,52.24567,2.5", plek: "Noordwijk" });
+  assert.deepEqual(f, {
+    labels: [],
+    sport: "ride",
+    minKmh: 25,
+    maxKmh: 27.5,
+    near: { lng: 4.44123, lat: 52.24567, km: 2.5 },
+    place: "Noordwijk",
+  });
+  assert.equal(filterHref(f), "/?sport=ride&snelheid=25-27.5&bij=4.4412%2C52.2457%2C2.5&plek=Noordwijk");
+  assert.ok(isFiltered({ labels: [], minKmh: 10 }));
+  assert.ok(isFiltered({ labels: [], near: { lng: 4, lat: 52, km: 2 } }));
+  const rpc = filterToRpc(f);
+  assert.equal(rpc.min_mps, 25 / 3.6);
+  assert.equal(rpc.max_mps, 27.5 / 3.6);
+  assert.deepEqual([rpc.near_lng, rpc.near_lat, rpc.near_m], [4.44123, 52.24567, 2500]);
+  // Onzin wordt genegeerd; zonder plek ook geen plaatsnaam.
+  assert.deepEqual(parseFilter({ snelheid: "hard", bij: "999,52", plek: "X" }), { labels: [] });
+  assert.equal(parseFilter({ bij: "4,52" }).near?.km, 2);
+});
+
+test("speedFilterLabel toont km/u bij fietsen en tempo bij lopen", () => {
+  assert.equal(speedFilterLabel(25, 27.5, "ride"), "25–27,5 km/u");
+  assert.equal(speedFilterLabel(30, undefined, "ride"), "30+ km/u");
+  assert.equal(speedFilterLabel(undefined, 20), "< 20 km/u");
+  // 12 km/u = 5:00 /km, 10 km/u = 6:00 /km
+  assert.equal(speedFilterLabel(10, 12, "run"), "5:00–6:00 /km");
+  assert.equal(speedFilterLabel(12, undefined, "run"), "< 5:00 /km");
+  assert.equal(speedFilterLabel(undefined, 10, "run"), "6:00+ /km");
 });
 
 test("filterknop gaat rond: alleen → verbergen → uit", () => {

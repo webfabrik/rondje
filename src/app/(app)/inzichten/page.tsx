@@ -23,11 +23,13 @@ import { EmptyState, Loading, PageHeader } from "@/components/ui/PageHeader";
 import { WeeklyBars } from "@/components/insights/WeeklyBars";
 import { FormChart } from "@/components/insights/FormChart";
 import { Milestones } from "@/components/insights/Milestones";
+import { InsightsTabs, TAB_SUBTITLE } from "@/components/insights/InsightsTabs";
 
 export default function InsightsPage() {
   return (
     <>
-      <PageHeader title="Inzichten" subtitle="Je totalen, records, vorm en mijlpalen" />
+      <PageHeader title="Inzichten" subtitle={TAB_SUBTITLE.fitheid} />
+      <InsightsTabs active="fitheid" />
       <Suspense fallback={<Loading />}>
         <Insights />
       </Suspense>
@@ -138,41 +140,6 @@ async function Insights() {
         )}
       </section>
 
-      <section className="card overflow-x-auto p-4 md:p-5">
-        <h2 className="section-title mb-3">Totalen per sport</h2>
-        <table className="w-full min-w-[480px] text-sm">
-          <thead>
-            <tr className="text-left">
-              <th className="stat-label pb-2 font-semibold">Sport</th>
-              <th className="stat-label pb-2 text-right font-semibold">Activiteiten</th>
-              <th className="stat-label pb-2 text-right font-semibold">Afstand</th>
-              <th className="stat-label pb-2 text-right font-semibold">Tijd</th>
-              <th className="stat-label pb-2 text-right font-semibold">Stijging</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sports.map((sport) => {
-              const year = sumWeeks(weeks, { sport, from: mondayOf(new Date(yearStart)) });
-              const all = sumWeeks(weeks, { sport });
-              return (
-                <tr key={sport} className="border-t border-zinc-100">
-                  <td className="py-2.5">
-                    <span className="flex items-center gap-2 font-semibold">
-                      <SportIcon sport={sport} size="sm" /> {SPORT_LABEL[sport]}
-                    </span>
-                  </td>
-                  <TotalCells year={year.activities} all={all.activities} format={(v) => v.toLocaleString("nl-NL")} />
-                  <TotalCells year={year.distance_m} all={all.distance_m} format={(v) => km(v, units)} />
-                  <TotalCells year={year.time_s} all={all.time_s} format={durationShort} />
-                  <TotalCells year={year.elevation_gain_m} all={all.elevation_gain_m} format={(v) => elevation(v, units)} />
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <p className="mt-2 text-xs text-zinc-500">Bovenaan dit jaar, eronder alles.</p>
-      </section>
-
       <section className="card p-4 md:p-5">
         <h2 className="section-title mb-3">Records</h2>
         <div className="grid gap-5 md:grid-cols-2">
@@ -228,15 +195,6 @@ function PeriodTile({ label, t, units }: { label: string; t: Totals; units: Unit
         {durationShort(t.time_s)} · {t.activities} activiteit{t.activities === 1 ? "" : "en"}
       </p>
     </div>
-  );
-}
-
-function TotalCells({ year, all, format }: { year: number; all: number; format: (v: number) => string }) {
-  return (
-    <td className="py-2.5 text-right tabular-nums">
-      <div className="font-semibold">{format(year)}</div>
-      <div className="text-xs text-zinc-500">{format(all)}</div>
-    </td>
   );
 }
 

@@ -3,6 +3,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sport } from "./connectors/types";
 import type { Highlight, LoadActivity, WeekRow } from "./insights";
+import type { NumberActivity } from "./speed-stats";
+import type { MapActivity } from "./places";
 
 /** Highlights (records, langste, meeste hoogtemeters) voor een set activiteiten. */
 export async function highlightsFor(db: SupabaseClient, activityIds: string[]) {
@@ -84,4 +86,28 @@ export async function loadActivities(db: SupabaseClient, since: Date) {
       avg_heart_rate: r.avg_heart_rate as number | null,
     }),
   );
+}
+
+/** Alle activiteiten met wat Cijfers nodig heeft (in stukken van 1000, de limiet van PostgREST). */
+export async function numberActivities(db: SupabaseClient) {
+  const cols = "id, name, sport, start_time, distance_m, moving_time_s, elapsed_time_s, avg_speed_mps, elevation_gain_m";
+  const out: NumberActivity[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("activities").select(cols).order("start_time").range(from, from + 999);
+    if (error) throw error;
+    out.push(...((data ?? []) as NumberActivity[]));
+    if (!data || data.length < 1000) return out;
+  }
+}
+
+/** Startpunten en vereenvoudigde lijnen van alle activiteiten met GPS (functie activity_map_lines). */
+export async function mapActivities(db: SupabaseClient) {
+  const out: MapActivity[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.rpc("activity_map_lines").range(from, from + 999);
+    if (error) throw error;
+    out.push(...((data ?? []) as MapActivity[]));
+    if (!data || data.length < 1000) break;
+  }
+  return out.filter((a) => Number.isFinite(a.start_lng) && Number.isFinite(a.start_lat));
 }

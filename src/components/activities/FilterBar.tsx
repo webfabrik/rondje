@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EyeOff, Flag, Repeat, Route, Search, Star, Trophy, Award, X } from "lucide-react";
+import { EyeOff, Flag, Gauge, MapPin, Repeat, Route, Search, Star, Trophy, Award, X } from "lucide-react";
 import type { Sport } from "@/lib/connectors/types";
 import { SPORT_LABEL } from "@/lib/format";
 import {
@@ -18,6 +18,7 @@ import {
   kmState,
   labelState,
   sportState,
+  speedFilterLabel,
   type ActivityFilter,
   type ChipState,
   type Label,
@@ -70,6 +71,22 @@ const Hidden = ({ state }: { state: ChipState }) =>
 export function FilterBar({ filter, total }: { filter: ActivityFilter; total: number }) {
   const hidden = [...filterParams({ ...filter, q: undefined }).entries()];
   const buckets = distanceBuckets(filter.sport);
+  const hasSpeed = filter.minKmh !== undefined || filter.maxKmh !== undefined;
+  // Filters die je alleen vanuit Inzichten krijgt (snelheid, plek): als losse chips met een kruisje.
+  const extra = [
+    hasSpeed && {
+      key: "snelheid",
+      icon: Gauge,
+      label: speedFilterLabel(filter.minKmh, filter.maxKmh, filter.sport),
+      href: filterHref({ ...filter, minKmh: undefined, maxKmh: undefined }),
+    },
+    filter.near && {
+      key: "plek",
+      icon: MapPin,
+      label: filter.place ? `Bij ${filter.place}` : "Bij deze plek",
+      href: filterHref({ ...filter, near: undefined, place: undefined }),
+    },
+  ].filter((x): x is { key: string; icon: typeof Star; label: string; href: string } => !!x);
   const activeCount = activeFilterCount(filter);
   const search = (
     <form action="/" className="relative" role="search">
@@ -100,6 +117,8 @@ export function FilterBar({ filter, total }: { filter: ActivityFilter; total: nu
               maxKm: undefined,
               notMinKm: undefined,
               notMaxKm: undefined,
+              minKmh: undefined,
+              maxKmh: undefined,
             })}
             className={chipClass(!filter.sport && !filter.notSport)}
             aria-current={!filter.sport && !filter.notSport ? "true" : undefined}
@@ -154,6 +173,17 @@ export function FilterBar({ filter, total }: { filter: ActivityFilter; total: nu
         </div>
         <p className="text-xs text-zinc-500">Tik één keer om alleen die te zien, nog een keer om ze juist te verbergen.</p>
       </FilterPanel>
+
+      {extra.length > 0 && (
+        <div className="flex flex-wrap gap-2" aria-label="Filters vanuit Inzichten">
+          {extra.map(({ key, icon: Icon, label, href }) => (
+            <Link key={key} href={href} className={chipClass(true)} title="Filter weghalen">
+              <Icon className="size-3.5" aria-hidden="true" /> {label}
+              <X className="size-3.5" aria-label="weghalen" />
+            </Link>
+          ))}
+        </div>
+      )}
 
       {isFiltered(filter) && (
         <p className="flex items-center gap-2 text-sm text-zinc-500">
