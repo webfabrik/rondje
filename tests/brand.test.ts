@@ -11,9 +11,9 @@ test("brand.ts komt overeen met --color-brand-* in globals.css", () => {
   }
 });
 
-test("app-iconen gebruiken brand-500 en brand-700", () => {
+test("app-iconen gebruiken brand-300 en brand-500", () => {
   const script = readFileSync("scripts/maak-app-iconen.mjs", "utf8");
-  assert.match(script, new RegExp(`VAN = "${BRAND[500]}"`));
-  assert.match(script, new RegExp(`NAAR = "${BRAND[700]}"`));
+  assert.match(script, new RegExp(`VAN = "${BRAND[300]}"`));
+  assert.match(script, new RegExp(`NAAR = "${BRAND[500]}"`));
   assert.match(readFileSync("src/app/icon.svg", "utf8"), new RegExp(BRAND[500]));
 });

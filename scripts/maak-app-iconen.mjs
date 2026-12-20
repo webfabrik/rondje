@@ -5,8 +5,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
 // Gelijk houden aan BRAND in src/lib/brand.ts.
-const VAN = "#ec4890"; // brand-500
-const NAAR = "#bc1757"; // brand-700
+const VAN = "#ffe24d"; // brand-300
+const NAAR = "#f2c200"; // brand-500
 
 /**
  * @param {number} radius hoekafronding in procenten van de breedte (0 = vierkant, vult alles)
@@ -21,7 +21,7 @@ function svg({ radius, merk }) {
     <stop offset="0" stop-color="${VAN}"/><stop offset="1" stop-color="${NAAR}"/>
   </linearGradient></defs>
   <rect width="${s}" height="${s}" rx="${(s * radius) / 100}" fill="url(#g)"/>
-  <svg x="${o}" y="${o}" width="${m}" height="${m}" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+  <svg x="${o}" y="${o}" width="${m}" height="${m}" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="2.5" stroke-linecap="round">
     <circle cx="12" cy="12" r="8" stroke-opacity="0.45"/>
     <path d="M6.5 15.5c2-1 2.5-5 5.5-5s3 3 5.5 2"/>
   </svg>

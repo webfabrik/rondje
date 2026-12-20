@@ -130,7 +130,7 @@ async function Insights() {
         {!profile?.max_heart_rate && (
           <p className="mt-2 text-xs text-zinc-500">
             Tip: stel je maximale en rusthartslag in bij{" "}
-            <Link href="/instellingen" className="font-semibold text-brand-600 hover:underline">
+            <Link href="/instellingen" className="font-semibold text-brand-700 hover:underline">
               Instellingen
             </Link>{" "}
             voor een betere schatting.

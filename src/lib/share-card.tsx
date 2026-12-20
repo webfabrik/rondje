@@ -78,12 +78,12 @@ function LogoMark({ size }: { size: number }) {
           width: size,
           height: size,
           borderRadius: size * 0.3,
-          background: `linear-gradient(135deg, ${BRAND[500]}, ${BRAND[700]})`,
+          background: `linear-gradient(135deg, ${BRAND[300]}, ${BRAND[500]})`,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth={2.5} strokeLinecap="round">
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke="#18181b" strokeWidth={2.5} strokeLinecap="round">
           <circle cx="12" cy="12" r="8" strokeOpacity={0.45} />
           <path d="M6.5 15.5c2-1 2.5-5 5.5-5s3 3 5.5 2" />
         </svg>
@@ -126,7 +126,7 @@ export async function renderShareCard(s: SharedActivity | null, f: Format, heade
   const { width: W, height: H } = f;
   const landscape = f.key === "liggend";
   const pad = landscape ? 56 : 72;
-  const bg = `radial-gradient(circle at 30% 20%, ${BRAND[900]} 0%, #18181b 55%, #09090b 100%)`;
+  const bg = `radial-gradient(circle at 30% 20%, #4a3a06 0%, #18181b 55%, #09090b 100%)`;
   const opts = { width: W, height: H, fonts: fonts.length ? fonts : undefined, headers };
 
   if (!s) {

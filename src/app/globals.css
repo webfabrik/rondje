@@ -3,22 +3,22 @@
 
 /*
  * Design-systeem van Rondje. Zie AGENTS.md ("Design en componenten").
- * Accent: brand (framboos), grijs: zinc. Gebruik de componentklassen hieronder
+ * Accent: brand (geel, als de gele trui), grijs: zinc. Gebruik de componentklassen hieronder
  * (btn, card, input, chip, stat) in plaats van losse stijlen per pagina.
  */
 @theme static {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-brand-50: #fdf2f7;
-  --color-brand-100: #fce7f1;
-  --color-brand-200: #fbcfe5;
-  --color-brand-300: #f9a8cf;
-  --color-brand-400: #f472ae;
-  --color-brand-500: #ec4890;
-  --color-brand-600: #d9266f;
-  --color-brand-700: #bc1757;
-  --color-brand-800: #9b1749;
-  --color-brand-900: #811841;
+  --color-brand-50: #fefce8;
+  --color-brand-100: #fef9c3;
+  --color-brand-200: #fef08a;
+  --color-brand-300: #ffe24d;
+  --color-brand-400: #ffd500;
+  --color-brand-500: #f2c200;
+  --color-brand-600: #ca8a04;
+  --color-brand-700: #a16207;
+  --color-brand-800: #854d0e;
+  --color-brand-900: #713f12;
 
   /* Vaste kleuren voor grafieken en zones */
   --color-chart-elevation: #64748b;
@@ -86,7 +86,7 @@ body {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap transition select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800;
+    @apply bg-brand-400 text-zinc-900 shadow-sm hover:bg-brand-500 active:bg-brand-600;
   }
   .btn-secondary {
     @apply border border-zinc-200 bg-white text-zinc-800 shadow-sm hover:bg-zinc-50 active:bg-zinc-100;
@@ -110,10 +110,10 @@ body {
     @apply inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-700;
   }
   .page-title {
-    @apply text-2xl font-bold tracking-tight text-brand-700 md:text-3xl;
+    @apply text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl;
   }
   .section-title {
-    @apply text-base font-semibold tracking-tight text-brand-800;
+    @apply text-base font-semibold tracking-tight text-zinc-900;
   }
   .stat-label {
     @apply text-[11px] font-semibold tracking-wider text-zinc-500 uppercase;

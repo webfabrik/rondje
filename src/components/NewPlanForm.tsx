@@ -186,7 +186,7 @@ export function NewPlanForm({ today, fitness }: { today: string; fitness: Record
       <div className="sm:col-span-2">
         <button
           disabled={busy}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="rounded-md bg-brand-400 px-4 py-2 text-sm font-medium text-zinc-900 disabled:opacity-50"
         >
           {busy ? "Bezig…" : "Plan maken"}
         </button>

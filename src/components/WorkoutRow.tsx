@@ -82,7 +82,7 @@ function WorkoutFields({
       />
       <button
         disabled={busy}
-        className="rounded-md bg-brand-600 px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
+        className="rounded-md bg-brand-400 px-3 py-1 text-sm font-medium text-zinc-900 disabled:opacity-50"
       >
         {saveLabel}
       </button>

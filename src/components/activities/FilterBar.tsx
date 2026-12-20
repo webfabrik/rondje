@@ -132,7 +132,7 @@ export function FilterBar({ filter, total }: { filter: ActivityFilter; total: nu
           <span>
             {total} {total === 1 ? "activiteit" : "activiteiten"} gevonden
           </span>
-          <Link href="/" className="inline-flex items-center gap-0.5 font-semibold text-brand-600 hover:text-brand-700">
+          <Link href="/" className="inline-flex items-center gap-0.5 font-semibold text-brand-700 hover:text-brand-700">
             <X className="size-3.5" aria-hidden="true" /> Wis filters
           </Link>
         </p>
