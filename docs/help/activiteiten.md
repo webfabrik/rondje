@@ -21,6 +21,9 @@ Elke maand in de lijst heeft een kopje met het aantal activiteiten en de afstand
 
 ## Filteren en zoeken
 
+Naast het zoekveld staat de knop **Filters**. Die klapt het filterpaneel open en weer dicht; het getal op de
+knop is het aantal filters dat aan staat.
+
 - **Zoeken**: typ een deel van de naam en druk op Enter.
 - **Sport**: Fietsen, Hardlopen, Zwemmen, Wandelen, Hiken of Overig.
 - **Afstand**: knoppen die passen bij de sport (bij hardlopen bv. 5–10 km, bij fietsen 50–100 km).

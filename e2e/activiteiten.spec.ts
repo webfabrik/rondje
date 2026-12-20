@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { LIST_USER, login } from "./helpers";
+import type { Page } from "@playwright/test";
+
+/** Filterpaneel openklappen (als het nog dicht is). */
+async function openFilters(page: Page) {
+  const knop = page.getByRole("button", { name: /^Filters/ });
+  if ((await knop.getAttribute("aria-expanded")) !== "true") await knop.click();
+  await expect(knop).toHaveAttribute("aria-expanded", "true");
+}
 
 // Bladeren door activiteiten: filters in de URL, maandkopjes en de tijdlijn.
 test.describe("activiteiten bladeren", () => {
@@ -12,7 +20,14 @@ test.describe("activiteiten bladeren", () => {
     await expect(page.getByTestId("activity-stats")).toHaveCount(3);
   });
 
+  test("filters zitten achter de Filters-knop", async ({ page }) => {
+    await expect(page.getByRole("link", { name: "Hardlopen", exact: true })).toHaveCount(0);
+    await openFilters(page);
+    await expect(page.getByRole("link", { name: "Hardlopen", exact: true })).toBeVisible();
+  });
+
   test("filteren op sport en label", async ({ page }) => {
+    await openFilters(page);
     await page.getByRole("region", { name: "Filters" }).getByRole("link", { name: "Hardlopen", exact: true }).click();
     await expect(page).toHaveURL(/sport=run/);
     await expect(page.getByTestId("activity-stats")).toHaveCount(1);
@@ -22,7 +37,10 @@ test.describe("activiteiten bladeren", () => {
     await page.getByRole("link", { name: "Wis filters" }).first().click();
     await expect(page.getByTestId("activity-stats")).toHaveCount(3);
 
+    await openFilters(page);
     await page.getByRole("link", { name: /Favorieten/ }).click();
+    // Het paneel blijft open en de knop telt het actieve filter.
+    await expect(page.getByRole("button", { name: /^Filters 1 actief/ })).toHaveAttribute("aria-expanded", "true");
     await expect(page).toHaveURL(/toon=favoriet/);
     await expect(page.getByTestId("activity-stats")).toHaveCount(1);
   });
