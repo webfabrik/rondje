@@ -5,8 +5,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
 // Gelijk houden aan BRAND in src/lib/brand.ts.
-const VAN = "#159a9e"; // brand-500
-const NAAR = "#11636a"; // brand-700
+const VAN = "#ec4890"; // brand-500
+const NAAR = "#bc1757"; // brand-700
 
 /**
  * @param {number} radius hoekafronding in procenten van de breedte (0 = vierkant, vult alles)

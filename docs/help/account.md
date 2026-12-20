@@ -38,7 +38,7 @@ om een inloglink of tijdelijk wachtwoord.
 ## Rondje als app op je telefoon
 
 Open Rondje in Chrome (Android) of Safari (iPhone) en kies **Toevoegen aan startscherm** (Chrome: menu ⋮ →
-*App installeren*; Safari: deelknop → *Zet op beginscherm*). Je krijgt het petrolkleurige Rondje-icoon en de app opent
+*App installeren*; Safari: deelknop → *Zet op beginscherm*). Je krijgt het framboosroze Rondje-icoon en de app opent
 zonder adresbalk.
 
 **Hoe lang blijf je ingelogd?** Zolang je de app af en toe gebruikt, blijf je ingelogd: de sessie wordt op de
