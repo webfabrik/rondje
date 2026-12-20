@@ -8,7 +8,7 @@ import { RoutePreview } from "./RoutePreview";
 import { ActivityBadges } from "./ActivityBadges";
 
 const LINE: Record<string, string> = {
-  run: "text-brand-500",
+  run: "text-brand-600",
   ride: "text-sky-600",
   walk: "text-emerald-600",
   hike: "text-lime-700",

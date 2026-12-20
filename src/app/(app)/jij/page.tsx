@@ -31,7 +31,7 @@ export default function YouPage() {
 function Row({ href, icon: Icon, title, desc }: { href: string; icon: LucideIcon; title: string; desc: string }) {
   return (
     <Link href={href} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-zinc-50">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
         <Icon className="size-[18px]" />
       </span>
       <span className="min-w-0 flex-1">

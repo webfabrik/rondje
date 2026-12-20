@@ -96,7 +96,7 @@ async function Activities({ searchParams }: { searchParams: Promise<Record<strin
             {activities.length === 0 ? (
               <EmptyState icon={<SearchX className="size-10" />} title="Niets gevonden">
                 Geen activiteiten met deze filters.{" "}
-                <Link href="/" className="font-semibold text-brand-600">
+                <Link href="/" className="font-semibold text-brand-700">
                   Wis filters
                 </Link>
               </EmptyState>
@@ -140,7 +140,7 @@ function WeekSummary({ activities, units }: { activities: ActivityListItem[]; un
     <section className="card p-4 md:p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="stat-label">Deze week</h2>
-        <Link href="/inzichten" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
+        <Link href="/inzichten" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-700">
           Alle inzichten <ChevronRight className="size-4" aria-hidden="true" />
         </Link>
       </div>

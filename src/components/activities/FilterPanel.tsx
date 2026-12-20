@@ -35,7 +35,7 @@ export function FilterPanel({
           {activeCount > 0 && (
             <span
               className={`grid min-w-5 place-items-center rounded-full px-1.5 text-xs leading-5 tabular-nums ${
-                open ? "bg-white text-zinc-900" : "bg-brand-600 text-white"
+                open ? "bg-white text-zinc-900" : "bg-brand-400 text-zinc-900"
               }`}
             >
               {activeCount}

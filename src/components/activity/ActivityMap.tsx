@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
+import { ROUTE_CASING, ROUTE_COLOR } from "@/lib/brand";
 
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
@@ -65,14 +66,14 @@ export function ActivityMap({
         type: "line",
         source: "route",
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#ffffff", "line-width": 7 },
+        paint: { "line-color": ROUTE_CASING, "line-width": 7 },
       });
       map.addLayer({
         id: "route",
         type: "line",
         source: "route",
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#ed4006", "line-width": 4 },
+        paint: { "line-color": ROUTE_COLOR, "line-width": 4 },
       });
       map.addLayer({
         id: "highlight",
@@ -141,7 +142,7 @@ function dot(color: string, square = false) {
 function hoverDot() {
   const el = document.createElement("div");
   el.style.cssText =
-    "width:18px;height:18px;border-radius:50%;background:#ed4006;border:3px solid white;box-shadow:0 0 0 6px rgba(237,64,6,.25),0 1px 4px rgba(0,0,0,.35);pointer-events:none";
+    `width:18px;height:18px;border-radius:50%;background:${ROUTE_COLOR};border:3px solid ${ROUTE_CASING};box-shadow:0 0 0 6px ${ROUTE_COLOR}40,0 1px 4px rgba(0,0,0,.35);pointer-events:none`;
   return el;
 }
 

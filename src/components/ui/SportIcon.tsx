@@ -11,7 +11,7 @@ const ICONS: Record<Sport, LucideIcon> = {
   other: Timer,
 };
 const TINT: Record<Sport, string> = {
-  run: "bg-brand-50 text-brand-600",
+  run: "bg-brand-50 text-brand-700",
   ride: "bg-sky-50 text-sky-600",
   walk: "bg-emerald-50 text-emerald-600",
   hike: "bg-lime-50 text-lime-700",

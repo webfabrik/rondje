@@ -101,7 +101,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
         return (
           <section key={mon} className="flex flex-col gap-2">
             <h2
-              className={`flex items-baseline justify-between text-sm font-medium ${mon === thisWeek ? "text-orange-700" : ""}`}
+              className={`flex items-baseline justify-between text-sm font-medium ${mon === thisWeek ? "text-brand-700" : ""}`}
             >
               <span>
                 Week {i + 1} · {formatDay(mon)} – {formatDay(addDays(mon, 6))}

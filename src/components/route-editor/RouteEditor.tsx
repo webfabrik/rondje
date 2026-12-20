@@ -4,6 +4,7 @@
 // De logica zit in src/lib/route-editor.ts; dit bestand is alleen de kaart en de knoppen.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
+import { ROUTE_CASING, ROUTE_COLOR } from "@/lib/brand";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -27,7 +28,6 @@ import { markerElement, styleMarker } from "./markers";
 
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
-const ORANGE = "#fc4c02";
 const DEFAULT_CENTER: LngLat = [5.387, 52.156]; // midden van Nederland, als niets anders bekend is
 const EMPTY_FC: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 type ColorBy = "plain" | "helling" | "ondergrond" | "wegtype";
@@ -180,15 +180,15 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
 
     m.on("load", () => {
       for (const id of ["legs", "colored", "hover", "ghost", "preview"]) m.addSource(id, { type: "geojson", data: EMPTY_FC });
-      m.addLayer({ id: "route-casing", type: "line", source: "legs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": 9 } });
+      m.addLayer({ id: "route-casing", type: "line", source: "legs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ROUTE_CASING, "line-width": 9 } });
       m.addLayer({
         id: "route-line", type: "line", source: "legs", filter: ["all", ["!", ["get", "pending"]], ["!", ["get", "straight"]]],
-        layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ORANGE, "line-width": 5 },
+        layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ROUTE_COLOR, "line-width": 5 },
       });
       m.addLayer({
         id: "route-dashed", type: "line", source: "legs", filter: ["any", ["get", "pending"], ["get", "straight"]],
         layout: { "line-join": "round" },
-        paint: { "line-color": ORANGE, "line-width": 4, "line-dasharray": [1.2, 1.2], "line-opacity": ["case", ["get", "pending"], 0.55, 1] },
+        paint: { "line-color": ROUTE_COLOR, "line-width": 4, "line-dasharray": [1.2, 1.2], "line-opacity": ["case", ["get", "pending"], 0.55, 1] },
       });
       m.addLayer({
         id: "route-colored", type: "line", source: "colored", layout: { "line-join": "round", "line-cap": "round" },
@@ -197,7 +197,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
       m.addLayer({ id: "preview", type: "line", source: "preview", paint: { "line-color": "#18181b", "line-width": 2.5, "line-dasharray": [2, 1.5] } });
       m.addLayer({ id: "route-hit", type: "line", source: "legs", paint: { "line-color": "#000", "line-opacity": 0, "line-width": 24 } });
       m.addLayer({ id: "ghost", type: "circle", source: "ghost", paint: { "circle-radius": 6, "circle-color": "#fff", "circle-stroke-color": "#18181b", "circle-stroke-width": 2 } });
-      m.addLayer({ id: "hover", type: "circle", source: "hover", paint: { "circle-radius": 7, "circle-color": ORANGE, "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } });
+      m.addLayer({ id: "hover", type: "circle", source: "hover", paint: { "circle-radius": 7, "circle-color": ROUTE_COLOR, "circle-stroke-color": ROUTE_CASING, "circle-stroke-width": 2.5 } });
       applyBasemap(m, base, isOverlay(savedOverlay) ? savedOverlay : null, "route-casing");
       setBasemap(base);
       setOverlay(isOverlay(savedOverlay) ? savedOverlay : null);
@@ -870,7 +870,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
         </div>
 
         {manual && (
-          <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full bg-brand-600 px-3 py-1 text-xs font-medium text-white shadow">
+          <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full bg-brand-400 px-3 py-1 text-xs font-medium text-zinc-900 shadow">
             Handmatig: nieuwe stukken worden rechte lijnen
           </div>
         )}

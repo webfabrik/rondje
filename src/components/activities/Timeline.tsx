@@ -58,7 +58,7 @@ function Years({
   return (
     <nav aria-label={label} className="flex flex-col gap-1">
       {active && (
-        <Link href={filterHref(filter)} className="rounded-lg px-2 py-1 text-sm font-semibold text-brand-600 hover:bg-brand-50">
+        <Link href={filterHref(filter)} className="rounded-lg px-2 py-1 text-sm font-semibold text-brand-700 hover:bg-brand-50">
           ↑ Naar nieuwste
         </Link>
       )}

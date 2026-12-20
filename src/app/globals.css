@@ -3,27 +3,27 @@
 
 /*
  * Design-systeem van Rondje. Zie AGENTS.md ("Design en componenten").
- * Accent: brand (oranje), grijs: zinc. Gebruik de componentklassen hieronder
+ * Accent: brand (geel, als de gele trui), grijs: zinc. Gebruik de componentklassen hieronder
  * (btn, card, input, chip, stat) in plaats van losse stijlen per pagina.
  */
 @theme static {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-brand-50: #fff5ed;
-  --color-brand-100: #ffe8d4;
-  --color-brand-200: #ffcda8;
-  --color-brand-300: #ffa970;
-  --color-brand-400: #ff7a37;
-  --color-brand-500: #fc5a10;
-  --color-brand-600: #ed4006;
-  --color-brand-700: #c42f07;
-  --color-brand-800: #9c270e;
-  --color-brand-900: #7e240f;
+  --color-brand-50: #fefce8;
+  --color-brand-100: #fef9c3;
+  --color-brand-200: #fef08a;
+  --color-brand-300: #ffe24d;
+  --color-brand-400: #ffd500;
+  --color-brand-500: #f2c200;
+  --color-brand-600: #ca8a04;
+  --color-brand-700: #a16207;
+  --color-brand-800: #854d0e;
+  --color-brand-900: #713f12;
 
   /* Vaste kleuren voor grafieken en zones */
   --color-chart-elevation: #64748b;
   --color-chart-speed: #2563eb;
-  --color-chart-heart: #e11d48;
+  --color-chart-heart: #dc2626;
   --color-chart-cadence: #7c3aed;
   --color-chart-power: #d97706;
   --color-zone-1: #94a3b8;
@@ -86,7 +86,7 @@ body {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap transition select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800;
+    @apply bg-brand-400 text-zinc-900 shadow-sm hover:bg-brand-500 active:bg-brand-600;
   }
   .btn-secondary {
     @apply border border-zinc-200 bg-white text-zinc-800 shadow-sm hover:bg-zinc-50 active:bg-zinc-100;
