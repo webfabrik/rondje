@@ -44,6 +44,8 @@ export interface EditorInitial {
   workoutId?: string;
   /** Startpunt van je laatste activiteit: kaartmidden voor een nieuwe route zonder locatie. */
   homeCenter?: LngLat | null;
+  /** Getekend voor een handmatige activiteit: na opslaan terug naar /activiteit/nieuw met deze route. */
+  forActivity?: boolean;
 }
 
 /**
@@ -591,7 +593,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
         workoutId: initial.workoutId,
       });
       setDirty(false);
-      router.push(`/routes/${id}`);
+      router.push(initial.forActivity ? `/activiteit/nieuw?route=${id}` : `/routes/${id}`);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -810,7 +812,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
       disabled={!merged || saving || busy}
       className="btn btn-primary"
     >
-      {saving ? "Opslaan…" : initial.id ? "Wijzigingen opslaan" : "Route opslaan"}
+      {saving ? "Opslaan…" : initial.id ? "Wijzigingen opslaan" : initial.forActivity ? "Route gebruiken" : "Route opslaan"}
     </button>
   );
 

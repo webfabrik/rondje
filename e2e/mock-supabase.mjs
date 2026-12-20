@@ -319,6 +319,14 @@ const server = http.createServer(async (req, res) => {
     ]);
   }
 
+  // --- Handmatig een activiteit toevoegen: geeft het id van de bekende detailactiviteit terug ---
+  if (path === "/rest/v1/rpc/create_manual_activity") {
+    const body = await readBody(req);
+    if (!whoami(req)) return send(res, 401, { code: "42501", message: "Niet ingelogd" });
+    if (!body.p?.sport || !(body.p.elapsed_time_s > 0)) return send(res, 400, { code: "22023", message: "Duur ongeldig" });
+    return send(res, 200, DETAIL_ID);
+  }
+
   // --- Openbare deellink (ook zonder ingelogde gebruiker) ---
   if (path === "/rest/v1/rpc/get_shared_activity") {
     const body = await readBody(req);

@@ -124,6 +124,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 ## Pagina's
 
 `/` activiteiten (filters in de URL, oneindig scrollen, tijdlijn per maand; `src/lib/activity-filter.ts`, ADR 0019) · `/inzichten` totalen, trend, vorm, records, mijlpalen · `/activiteit/[id]` detail (kaart gekoppeld aan grafieken, splits, zones, beste prestaties) ·
+`/activiteit/nieuw` handmatig toevoegen (plusje in kopbalk/zijbalk; RPC `create_manual_activity`, bron `manual`, optioneel route via `/routes/plannen?voor=activiteit`) ·
 `/deel/[token]` openbare deelpagina (zonder login, + `kaartje?formaat=` PNG en `opengraph-image`) ·
 `/routes`, `/routes/[id]`, `/routes/plannen` · `/trainingsplan` · `/jij` (mobiele verzamelpagina) · `/instellingen` (profiel, eenheden, hartslag,
 koppelingen, account) · `/help`, `/help/[onderwerp]` · `/beheer` (alleen admins) · `/login`, `/welkom`, `/auth/confirm` (knop die een eenmalige link verzilvert).
