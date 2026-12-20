@@ -17,7 +17,7 @@ import {
   reverseRoute, setLegMode, simplify, splitTrack, startAt, straightLeg, toSaved, undo,
   type EditorState, type History, type LegMode, type MergedRoute, type Surface, type WayType,
 } from "@/lib/route-editor";
-import { BASEMAPS, OVERLAYS, applyBasemap, baseStyle, isBasemap, isOverlay, type Basemap, type Overlay } from "@/lib/map-styles";
+import { BASEMAPS, OVERLAYS, applyBasemap, baseStyle, isBasemap, isOverlay, withFallback, type Basemap, type Overlay } from "@/lib/map-styles";
 import { duration } from "@/lib/format";
 import { fallbackLegRouter } from "@/lib/routers/fallback";
 import { osrmLegRouter } from "@/lib/routers/osrm";
@@ -167,7 +167,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
     })();
     const m = new maplibregl.Map({
       container: mapEl.current,
-      style: baseStyle(base),
+      style: baseStyle(),
       // Nieuwe route: eerst je laatste activiteit, dan waar je de vorige keer was.
       center: (pts.length === 0 ? initial.homeCenter : null) ?? lastView?.c ?? DEFAULT_CENTER,
       zoom: pts.length === 0 && initial.homeCenter ? 13 : (lastView?.z ?? 12),
@@ -176,6 +176,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
       dragRotate: false,
       pitchWithRotate: false,
     });
+    withFallback(m);
     m.touchZoomRotate.disableRotation();
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     m.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), "bottom-right");

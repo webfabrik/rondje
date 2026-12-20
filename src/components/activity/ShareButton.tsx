@@ -5,7 +5,7 @@ import { Check, Copy, Download, Link2Off, Share2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { createShare, deleteShare } from "@/lib/share-api";
 import { shareUrl } from "@/lib/share";
-import { CARD_FORMATS, type CardFormat } from "@/lib/share-card-formats";
+import { CARD_FORMATS, CARD_THEMES, type CardFormat, type CardTheme } from "@/lib/share-card-formats";
 
 /** Deelknop op de activiteitpagina: maakt een openbare link en een deelkaartje. */
 export function ShareButton({
@@ -25,6 +25,7 @@ export function ShareButton({
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [format, setFormat] = useState<CardFormat>("vierkant");
+  const [theme, setTheme] = useState<CardTheme>("donker");
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -34,7 +35,7 @@ export function ShareButton({
 
   // De dialoog verschijnt pas na een klik, dus window bestaat dan (geen hydratieverschil).
   const url = token && typeof window !== "undefined" ? shareUrl(window.location.origin, token) : "";
-  const cardUrl = token ? `/deel/${token}/kaartje?formaat=${format}` : "";
+  const cardUrl = token ? `/deel/${token}/kaartje?formaat=${format}&thema=${theme}` : "";
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -116,20 +117,37 @@ export function ShareButton({
             ) : (
               <div className="flex flex-col gap-4">
                 <div>
-                  <div className="mb-2 inline-flex rounded-xl bg-zinc-100 p-1" role="group" aria-label="Formaat kaartje">
-                    {CARD_FORMATS.map((f) => (
-                      <button
-                        key={f.key}
-                        type="button"
-                        onClick={() => setFormat(f.key)}
-                        aria-pressed={format === f.key}
-                        className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                          format === f.key ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800"
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
+                  <div className="mb-2 flex flex-wrap gap-2">
+                    <div className="inline-flex rounded-xl bg-zinc-100 p-1" role="group" aria-label="Formaat kaartje">
+                      {CARD_FORMATS.map((f) => (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => setFormat(f.key)}
+                          aria-pressed={format === f.key}
+                          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                            format === f.key ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800"
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="inline-flex rounded-xl bg-zinc-100 p-1" role="group" aria-label="Kleur kaartje">
+                      {CARD_THEMES.map((t) => (
+                        <button
+                          key={t.key}
+                          type="button"
+                          onClick={() => setTheme(t.key)}
+                          aria-pressed={theme === t.key}
+                          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                            theme === t.key ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-800"
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   {/* eslint-disable-next-line @next/next/no-img-element -- gegenereerde PNG, geen optimalisatie nodig */}
                   <img

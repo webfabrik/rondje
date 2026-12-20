@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 import { ROUTE_CASING, ROUTE_COLOR } from "@/lib/brand";
+import { baseStyle, withFallback } from "@/lib/map-styles";
 
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
@@ -30,26 +31,13 @@ export function ActivityMap({
     if (!ref.current || line.length < 2) return;
     const map = new maplibregl.Map({
       container: ref.current,
-      style: {
-        version: 8,
-        sources: {
-          osm: {
-            type: "raster",
-            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-            tileSize: 256,
-            maxzoom: 19,
-            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers',
-          },
-        },
-        layers: [
-          { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.35, "raster-contrast": -0.05 } },
-        ],
-      },
+      style: baseStyle(),
       bounds: bounds(line),
       fitBoundsOptions: { padding: 40 },
       cooperativeGestures: true,
       attributionControl: { compact: true },
     });
+    withFallback(map);
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new maplibregl.FullscreenControl(), "top-right");

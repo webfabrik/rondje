@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import { ROUTE_CASING, ROUTE_COLOR } from "@/lib/brand";
 import { SURFACES, WAYTYPES, breakdown, estimateSeconds, fromSaved, maxGradient, mergeLegs, nearestDistance, pointAt, type Surface, type WayType } from "@/lib/route-editor";
-import { baseStyle, isBasemap } from "@/lib/map-styles";
+import { applyBasemap, baseStyle, isBasemap, withFallback } from "@/lib/map-styles";
 import type { LngLat, PlanProfile } from "@/lib/routing";
 import { duration } from "@/lib/format";
 import { ElevationProfile } from "./ElevationProfile";
@@ -33,12 +33,13 @@ export function RouteView({
     const base = window.localStorage.getItem("rondje.basemap");
     const m = new maplibregl.Map({
       container: el.current,
-      style: baseStyle(isBasemap(base) ? base : "standaard"),
+      style: baseStyle(),
       bounds: bbox(merged.coords),
       fitBoundsOptions: { padding: 40 },
       attributionControl: { compact: true },
       dragRotate: false,
     });
+    withFallback(m);
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     m.on("load", () => {
       m.addSource("route", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: merged.coords } } });
@@ -47,6 +48,7 @@ export function RouteView({
       m.addLayer({ id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ROUTE_COLOR, "line-width": 4.5 } });
       m.addLayer({ id: "hit", type: "line", source: "route", paint: { "line-opacity": 0, "line-width": 20 } });
       m.addLayer({ id: "hover", type: "circle", source: "hover", paint: { "circle-radius": 7, "circle-color": ROUTE_COLOR, "circle-stroke-color": ROUTE_CASING, "circle-stroke-width": 2.5 } });
+      applyBasemap(m, isBasemap(base) ? base : "standaard", null, "casing");
       const end = merged.coords[merged.coords.length - 1];
       for (const [p, role] of [[end, "end"], [merged.coords[0], "start"]] as const) {
         const e = markerElement();

@@ -22,9 +22,9 @@ test.describe("openbare deellink", () => {
     expect(html).toContain('name="robots" content="noindex, nofollow"');
   });
 
-  for (const formaat of ["vierkant", "staand", "liggend"]) {
-    test(`kaartje ${formaat} is een PNG`, async ({ request }) => {
-      const res = await request.get(`/deel/${SHARE_TOKEN}/kaartje?formaat=${formaat}`);
+  for (const [formaat, thema] of [["vierkant", "donker"], ["staand", "donker"], ["liggend", "donker"], ["vierkant", "licht"], ["liggend", "licht"]]) {
+    test(`kaartje ${formaat} ${thema} is een PNG`, async ({ request }) => {
+      const res = await request.get(`/deel/${SHARE_TOKEN}/kaartje?formaat=${formaat}&thema=${thema}`);
       expect(res.status()).toBe(200);
       expect(res.headers()["content-type"]).toBe("image/png");
       expect((await res.body()).length).toBeGreaterThan(10_000);
@@ -46,7 +46,9 @@ test("deelknop maakt een link op de activiteitpagina", async ({ page }) => {
   await expect(dialog.getByLabel("Deellink")).toHaveValue(new RegExp(`/deel/${SHARE_TOKEN}$`));
   await expect(dialog.getByRole("img", { name: "Deelkaartje" })).toBeVisible();
   await dialog.getByRole("button", { name: "Story" }).click();
-  await expect(dialog.getByRole("link", { name: "Kaartje" })).toHaveAttribute("href", `/deel/${SHARE_TOKEN}/kaartje?formaat=staand`);
+  await expect(dialog.getByRole("link", { name: "Kaartje" })).toHaveAttribute("href", `/deel/${SHARE_TOKEN}/kaartje?formaat=staand&thema=donker`);
+  await dialog.getByRole("button", { name: "Licht" }).click();
+  await expect(dialog.getByRole("link", { name: "Kaartje" })).toHaveAttribute("href", `/deel/${SHARE_TOKEN}/kaartje?formaat=staand&thema=licht`);
 });
 
 test("instellingen hebben een sectie Delen met eigen selectie", async ({ page }) => {
