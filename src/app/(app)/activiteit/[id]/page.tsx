@@ -10,7 +10,7 @@ import { getShareForActivity } from "@/lib/share-api";
 import { shareSummary } from "@/lib/share";
 import { getMyProfile } from "@/lib/profile-api";
 import { buildSummary, buildView } from "@/lib/activity-view";
-import { SPORT_LABEL, dateLong, type Units } from "@/lib/format";
+import { SPORT_LABEL, dateLong, providerLabel, type Units } from "@/lib/format";
 import { SaveRouteButton } from "@/components/SaveRouteButton";
 import { SportIcon } from "@/components/ui/SportIcon";
 import { Loading } from "@/components/ui/PageHeader";
@@ -61,7 +61,7 @@ async function Activity({ params }: { params: Promise<{ id: string }> }) {
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <span className="chip">{SPORT_LABEL[a.sport]}</span>
                 {a.sub_sport && <span className="chip">{subSport(a.sub_sport)}</span>}
-                <span className="chip">{a.provider_id === "garmin" ? "Garmin" : a.provider_id}</span>
+                <span className="chip">{providerLabel(a.provider_id)}</span>
                 {repeats > 1 && a.route_group && (
                   <Link
                     href={filterHref({ labels: [], group: a.route_group })}
