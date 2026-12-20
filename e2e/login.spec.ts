@@ -27,6 +27,26 @@ test.describe("inloggen", () => {
     await expect(page.getByText("Koppel je Garmin")).toBeVisible();
   });
 
+  test("al ingelogd: /login stuurt door naar de app", async ({ page }) => {
+    await login(page);
+    await page.goto("/login");
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto("/login?next=%2Froutes");
+    await expect(page).toHaveURL(/\/routes$/);
+  });
+
+  test("app-manifest en iconen zijn zonder inloggen bereikbaar", async ({ request }) => {
+    const res = await request.get("/manifest.webmanifest", { maxRedirects: 0 });
+    expect(res.status()).toBe(200);
+    const manifest = await res.json();
+    expect(manifest.start_url).toBe("/");
+    for (const icon of manifest.icons) {
+      const img = await request.get(icon.src, { maxRedirects: 0 });
+      expect(img.status(), icon.src).toBe(200);
+      expect(img.headers()["content-type"]).toBe("image/png");
+    }
+  });
+
   test("wachtwoord vergeten verstuurt een resetlink", async ({ page }) => {
     await page.goto("/login");
     await page.getByRole("button", { name: "Wachtwoord vergeten?" }).click();

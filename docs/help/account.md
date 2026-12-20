@@ -35,6 +35,20 @@ Kies op de inlogpagina **Wachtwoord vergeten?** en vul je e-mailadres in. Je kri
 waarmee je een nieuw wachtwoord kiest. Geen mail binnen een paar minuten? Kijk in je spam, of vraag de beheerder
 om een inloglink of tijdelijk wachtwoord.
 
+## Rondje als app op je telefoon
+
+Open Rondje in Chrome (Android) of Safari (iPhone) en kies **Toevoegen aan startscherm** (Chrome: menu ⋮ →
+*App installeren*; Safari: deelknop → *Zet op beginscherm*). Je krijgt het oranje Rondje-icoon en de app opent
+zonder adresbalk.
+
+**Hoe lang blijf je ingelogd?** Zolang je de app af en toe gebruikt, blijf je ingelogd: de sessie wordt op de
+achtergrond steeds verlengd. Je hoeft alleen opnieuw in te loggen als je zelf uitlogt, je wachtwoord wijzigt of
+je browsergegevens wist. Opent de app toch op het inlogscherm terwijl je nog ingelogd bent, dan stuurt Rondje je
+meteen door.
+
+Had je Rondje al op je startscherm gezet vóór 20 december 2026? Verwijder het icoon en voeg het opnieuw toe: dan
+krijg je het nieuwe icoon en start de app op je activiteiten in plaats van op het inlogscherm.
+
 ## Voor ontwikkelaars
 
 - **Waarom eerst een knop?** WhatsApp, iMessage en mailscanners openen een link om een voorbeeld te tonen.
@@ -50,3 +64,8 @@ om een inloglink of tijdelijk wachtwoord.
   mail-link via de knop en werkt hij op elk apparaat. Zet daarvoor in Supabase ook de **Site URL** op
   `https://rondje.webfabrik.nl`.
 - e2e: `e2e/uitnodiging.spec.ts` (preview-GET maakt de link niet ongeldig, eenmalig gebruik, herstellink).
+- **App-icoon:** `src/app/manifest.ts` (web-app-manifest, `start_url` `/`) en de iconen in `public/icons/`,
+  `src/app/icon.svg`, `apple-icon.png` en `favicon.ico`. Opnieuw maken na een logowijziging:
+  `node scripts/maak-app-iconen.mjs`. `/manifest.webmanifest` staat in `PUBLIC_PATHS` van `src/proxy.ts`.
+- **Ingelogd op `/login`:** de proxy stuurt je door naar `next` of `/`, met de (eventueel net ververste)
+  sessiecookies mee.
