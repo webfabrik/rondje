@@ -82,3 +82,17 @@ test.describe("activiteiten bladeren", () => {
     if (!isMobile) await expect(nav.getByRole("link", { name: "↑ Naar nieuwste" })).toBeVisible();
   });
 });
+
+test("activiteit verwijderen vraagt eerst om bevestiging", async ({ page }) => {
+  await login(page, LIST_USER);
+  await page.goto("/activiteit/00000000-0000-4000-8000-0000000000a1"); // DETAIL_ID in mock-supabase.mjs
+  await page.getByRole("button", { name: "Activiteit verwijderen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Activiteit verwijderen" });
+  await expect(dialog.getByText(/nooit meer opnieuw op/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Annuleren" }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("button", { name: "Activiteit verwijderen" }).click();
+  await page.getByRole("dialog", { name: "Activiteit verwijderen" }).getByRole("button", { name: "Verwijderen", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+});

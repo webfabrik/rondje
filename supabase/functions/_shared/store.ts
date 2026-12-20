@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { routeEwkt, startPointEwkt } from "./fit.ts";
 import type { NormalizedActivity } from "./types.ts";
 
+/** Welke bron-id's niet (opnieuw) geïmporteerd moeten worden. */
 export async function knownSourceIds(
   db: SupabaseClient,
   userId: string,
@@ -10,14 +11,19 @@ export async function knownSourceIds(
   sourceIds: string[],
 ): Promise<Set<string>> {
   if (!sourceIds.length) return new Set();
-  const { data, error } = await db
-    .from("activities")
-    .select("source_id")
-    .eq("user_id", userId)
-    .eq("provider_id", providerId)
-    .in("source_id", sourceIds);
-  if (error) throw error;
-  return new Set((data ?? []).map((r) => r.source_id as string));
+  // Bekend = al opgeslagen, of door de gebruiker verwijderd (excluded_activities): die nooit opnieuw importeren.
+  const known = new Set<string>();
+  for (const table of ["activities", "excluded_activities"]) {
+    const { data, error } = await db
+      .from(table)
+      .select("source_id")
+      .eq("user_id", userId)
+      .eq("provider_id", providerId)
+      .in("source_id", sourceIds);
+    if (error) throw error;
+    for (const r of data ?? []) known.add(r.source_id as string);
+  }
+  return known;
 }
 
 const toInt = (v?: number) => (v === undefined ? null : Math.round(v));
