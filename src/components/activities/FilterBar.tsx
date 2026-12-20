@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Flag, Repeat, Route, Search, Star, Trophy, Award, X } from "lucide-react";
+import { Flag, Gauge, MapPin, Repeat, Route, Search, Star, Trophy, Award, X } from "lucide-react";
 import type { Sport } from "@/lib/connectors/types";
 import { SPORT_LABEL } from "@/lib/format";
 import {
@@ -11,6 +11,7 @@ import {
   filterHref,
   filterParams,
   isFiltered,
+  speedFilterLabel,
   toggleLabel,
   type ActivityFilter,
   type Label,
@@ -40,8 +41,24 @@ function chipClass(active: boolean) {
 export function FilterBar({ filter, total }: { filter: ActivityFilter; total: number }) {
   const hidden = [...filterParams({ ...filter, q: undefined }).entries()];
   const buckets = distanceBuckets(filter.sport);
+  const hasSpeed = filter.minKmh !== undefined || filter.maxKmh !== undefined;
   const activeCount =
     (filter.sport ? 1 : 0) + (filter.minKm !== undefined || filter.maxKm !== undefined ? 1 : 0) + filter.labels.length;
+  // Filters die je alleen vanuit Inzichten krijgt (snelheid, plek): als losse chips met een kruisje.
+  const extra = [
+    hasSpeed && {
+      key: "snelheid",
+      icon: Gauge,
+      label: speedFilterLabel(filter.minKmh, filter.maxKmh, filter.sport),
+      href: filterHref({ ...filter, minKmh: undefined, maxKmh: undefined }),
+    },
+    filter.near && {
+      key: "plek",
+      icon: MapPin,
+      label: filter.place ? `Bij ${filter.place}` : "Bij deze plek",
+      href: filterHref({ ...filter, near: undefined, place: undefined }),
+    },
+  ].filter((x): x is { key: string; icon: typeof Star; label: string; href: string } => !!x);
   const search = (
     <form action="/" className="relative" role="search">
       {hidden.map(([k, v]) => (
@@ -63,7 +80,7 @@ export function FilterBar({ filter, total }: { filter: ActivityFilter; total: nu
       <FilterPanel search={search} activeCount={activeCount}>
         <div className="flex flex-wrap gap-2" aria-label="Sport" role="group">
           <Link
-            href={filterHref({ ...filter, sport: undefined, minKm: undefined, maxKm: undefined })}
+            href={filterHref({ ...filter, sport: undefined, minKm: undefined, maxKm: undefined, minKmh: undefined, maxKmh: undefined })}
             className={chipClass(!filter.sport)}
             aria-current={!filter.sport ? "true" : undefined}
           >
@@ -72,7 +89,7 @@ export function FilterBar({ filter, total }: { filter: ActivityFilter; total: nu
           {SPORTS.map((s) => (
             <Link
               key={s}
-              href={filterHref({ ...filter, sport: filter.sport === s ? undefined : s, minKm: undefined, maxKm: undefined })}
+              href={filterHref({ ...filter, sport: filter.sport === s ? undefined : s, minKm: undefined, maxKm: undefined, minKmh: undefined, maxKmh: undefined })}
               className={chipClass(filter.sport === s)}
               aria-current={filter.sport === s ? "true" : undefined}
             >
@@ -126,6 +143,17 @@ export function FilterBar({ filter, total }: { filter: ActivityFilter; total: nu
           </div>
         </div>
       </FilterPanel>
+
+      {extra.length > 0 && (
+        <div className="flex flex-wrap gap-2" aria-label="Filters vanuit Inzichten">
+          {extra.map(({ key, icon: Icon, label, href }) => (
+            <Link key={key} href={href} className={chipClass(true)} title="Filter weghalen">
+              <Icon className="size-3.5" aria-hidden="true" /> {label}
+              <X className="size-3.5" aria-label="weghalen" />
+            </Link>
+          ))}
+        </div>
+      )}
 
       {isFiltered(filter) && (
         <p className="flex items-center gap-2 text-sm text-zinc-500">

@@ -75,7 +75,9 @@ function filterActivities(f = {}) {
       (!f.favorite || a.favorite) &&
       (!f.q || (a.name ?? "").toLowerCase().includes(String(f.q).toLowerCase())) &&
       (f.min_m == null || (a.distance_m ?? 0) >= f.min_m) &&
-      (f.max_m == null || (a.distance_m ?? 0) < f.max_m),
+      (f.max_m == null || (a.distance_m ?? 0) < f.max_m) &&
+      (f.min_mps == null || (a.distance_m ?? 0) / (a.moving_time_s || 1) >= f.min_mps) &&
+      (f.max_mps == null || (a.distance_m ?? 0) / (a.moving_time_s || 1) < f.max_mps),
   );
 }
 
@@ -290,6 +292,26 @@ const server = http.createServer(async (req, res) => {
     if (body.p_before) rows = rows.filter((a) => a.start_time < body.p_before);
     if (body.p_after) rows = rows.filter((a) => a.start_time > body.p_after).reverse();
     return send(res, 200, rows.slice(0, body.p_limit ?? 30));
+  }
+
+  // --- Inzichten → Plekken: lijnen van alle activiteiten met GPS ---
+  if (path === "/rest/v1/rpc/activity_map_lines") {
+    await readBody(req);
+    const me = whoami(req);
+    if (me !== USERS[LIST_USER.email]) return send(res, 200, []);
+    const s = sharedStreams(60);
+    return send(res, 200, [
+      {
+        id: DETAIL_ID,
+        name: "Noordwijk Road Cycling",
+        sport: "ride",
+        start_time: DETAIL.start_time,
+        distance_m: DETAIL.distance_m,
+        start_lng: s.lng[0],
+        start_lat: s.lat[0],
+        coords: s.lng.map((x, i) => [x, s.lat[i]]),
+      },
+    ]);
   }
 
   // --- Openbare deellink (ook zonder ingelogde gebruiker) ---

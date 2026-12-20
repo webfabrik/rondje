@@ -6,21 +6,50 @@ order: 20
 
 # Inzichten, records en highlights
 
-Op **Inzichten** (zijbalk, of op mobiel de tab *Inzichten*) zie je in één oogopslag hoe je
-ervoor staat. Alles wordt automatisch bijgehouden zodra je activiteiten binnenkomen.
+Op **Inzichten** (zijbalk, of op mobiel de tab *Inzichten*) zie je hoe je ervoor staat, wat je gedaan hebt en
+waar je geweest bent. Alles wordt automatisch bijgehouden zodra je activiteiten binnenkomen. Bovenaan staan drie tabs:
 
-## Wat staat er op de pagina?
+- **Fitheid:** hoe het met je gaat (deze week, vorm, records, mijlpalen).
+- **Cijfers:** wat je gedaan hebt (totalen, snelheid en tempo, per jaar).
+- **Plekken:** waar je geweest bent (kaart met al je routes en je vaste plekken).
+
+## Fitheid
 
 - **Deze week, laatste 4 weken en dit jaar:** afstand, tijd en aantal activiteiten. Weken lopen van maandag t/m zondag.
 - **Weken op rij actief:** hoeveel weken achter elkaar je minstens één activiteit had. Is deze week nog leeg,
   dan telt de reeks nog door tot de week voorbij is.
 - **Tijd per week:** de laatste 12 weken. Ga met je muis over een staaf voor afstand en aantal.
 - **Vorm:** een schatting van hoe fit en hoe moe je bent (zie hieronder).
-- **Totalen per sport:** dit jaar en alles bij elkaar.
 - **Records:** je snelste tijd op vaste afstanden (lopen: 400 m t/m marathon, fietsen: 5 t/m 100 km), je hoogste
   vermogen over 5 s t/m 1 uur (als je een vermogensmeter hebt), je langste activiteit en die met de meeste
   hoogtemeters. Klik op een record om de activiteit te openen.
 - **Mijlpalen:** wat je al behaald hebt en het volgende doel per soort, met voortgang.
+
+## Cijfers
+
+- **Totalen per sport:** dit jaar en alles bij elkaar.
+- Kies daaronder een **sport** en eventueel een **jaar**. Je ziet dan:
+  - **Typische snelheid** (fietsen) of **typisch tempo** (lopen, wandelen): de middelste van al je activiteiten.
+    De helft was sneller, de helft langzamer, dus één uitschieter telt nauwelijks mee.
+  - **Gemiddelde snelheid / gemiddeld tempo:** hoe vaak je welke gemiddelde snelheid haalde. **Tik op een balk** en je
+    ziet precies die ritten of runs in de activiteitenlijst (bijvoorbeeld alle ritten tussen 27,5 en 30 km/u).
+  - **Afstand:** hoe vaak je welke afstand deed, ook met een link naar de lijst.
+  - **Snelste:** je vijf hoogste gemiddelden, vanaf 20 km (fietsen) of 5 km (lopen).
+  - **Per jaar:** aantal, afstand, typische en hoogste gemiddelde snelheid en je langste, zodat je ziet of je
+    sneller of langzamer wordt.
+- De snelheid is afstand gedeeld door je **bewegingstijd** (stilstaan telt niet). Activiteiten met een onmogelijke
+  snelheid (bijvoorbeeld de GPS vergeten uit te zetten in de auto) tellen niet mee.
+
+## Plekken
+
+- **Kaart met al je routes** over elkaar: hoe donkerder de lijn, hoe vaker je er was. De kleur hoort bij de sport.
+  Klik op een lijn om de activiteit te openen.
+- **Je plekken:** plekken waar je startte, de meest gebruikte bovenaan (je *thuisbasis*). Starts binnen 3 km van
+  elkaar tellen als dezelfde plek. Tik op een plek om in te zoomen, of op het lijstje om al die activiteiten in de
+  activiteitenlijst te zien.
+- De **naam** van een plek komt uit de namen van je activiteiten (Garmin noemt ze bijvoorbeeld "Noordwijk Hardlopen").
+  Staat er geen plaats in de naam, dan zoekt je browser hem op bij OpenStreetMap en onthoudt hem.
+- Activiteiten zonder GPS (loopband, zwembad) staan niet op de kaart.
 
 ## Labels in de activiteitenlijst
 
@@ -63,6 +92,10 @@ tellen als rustige duurtraining. Het is een vuistregel, geen medisch advies.
 - **Views** (allemaal `security_invoker`, dus RLS geldt): `personal_records`, `activity_highlights`, `activity_weeks`.
 - **Code**: `src/lib/insights.ts` (pure logica, tests in `tests/insights.test.ts`), `src/lib/insights-api.ts`
   (datatoegang), pagina `src/app/(app)/inzichten/page.tsx`, componenten in `src/components/insights/`.
+- **Cijfers en Plekken** (ADR 0020, migratie `*_inzichten_cijfers_plekken.sql`): `src/lib/speed-stats.ts`
+  (verdeling, per jaar, snelste) en `src/lib/places.ts` (plekken, namen), met tests. `activity_speed()` in de
+  database rekent hetzelfde als `activitySpeed()`. Lijstfilters `snelheid` (km/u) en `bij`/`plek` staan in
+  `src/lib/activity-filter.ts`; kaartlijnen komen uit `activity_map_lines()`.
 - **Waarom zo?** Het dure werk (streams doorlopen) gebeurt één keer per activiteit. Rangschikken en optellen in
   views is goedkoop en altijd actueel, ook als oudere activiteiten later binnenkomen. Geen materialized views:
   die kennen geen RLS en moeten ververst worden. Wordt het te zwaar, zet `activity_highlights` en `activity_weeks`

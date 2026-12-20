@@ -3,6 +3,26 @@
 // search_activities / activity_months (migratie activiteiten_bladeren, ADR 0019).
 import type { Sport } from "./connectors/types";
 
+/**
+ * Label voor een snelheidsfilter (grenzen in km/u): "25–27,5 km/u", of als tempo bij lopen en wandelen
+ * ("5:00–5:15 /km", sneller eerst).
+ */
+export function speedFilterLabel(min?: number, max?: number, sport?: Sport): string {
+  if (sport === "run" || sport === "walk" || sport === "hike") {
+    const pace = (kmh: number) => {
+      const s = Math.round(3600 / kmh);
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+    if (!min && max !== undefined) return `${pace(max)}+ /km`;
+    if (max === undefined) return `< ${pace(min ?? 0)} /km`;
+    return `${pace(max)}–${pace(min!)} /km`;
+  }
+  const n = (v: number) => v.toLocaleString("nl-NL", { maximumFractionDigits: 1 });
+  if (max === undefined) return `${n(min ?? 0)}+ km/u`;
+  if (!min) return `< ${n(max)} km/u`;
+  return `${n(min)}–${n(max)} km/u`;
+}
+
 /** Labels waarop je kunt filteren. Volgorde = volgorde van de knoppen. */
 export const LABELS = ["record", "wedstrijd", "evenement", "favoriet", "route", "vaker"] as const;
 export type Label = (typeof LABELS)[number];
@@ -40,6 +60,13 @@ export interface ActivityFilter {
   labels: Label[];
   /** Alleen dit rondje (route_group). */
   group?: string;
+  /** Gemiddelde snelheid in km/u: ondergrens (inclusief) en bovengrens (exclusief). Vanuit Inzichten. */
+  minKmh?: number;
+  maxKmh?: number;
+  /** Gestart binnen `km` van dit punt. Vanuit Inzichten → Plekken. */
+  near?: { lng: number; lat: number; km: number };
+  /** Naam van die plek, alleen om te tonen. */
+  place?: string;
 }
 
 /** Afstandsknoppen per soort sport. [min, max) in km; max undefined = en langer. */
@@ -84,6 +111,17 @@ export function parseFilter(p: Params): ActivityFilter {
   if (toon) f.labels = LABELS.filter((l) => toon.split(",").includes(l));
   const group = get(p, "rondje");
   if (group && UUID.test(group)) f.group = group.toLowerCase();
+  const v = get(p, "snelheid")?.match(/^(\d+(?:\.\d+)?)?-(\d+(?:\.\d+)?)?$/);
+  if (v && (v[1] || v[2])) {
+    if (v[1] && Number(v[1]) > 0) f.minKmh = Number(v[1]);
+    if (v[2]) f.maxKmh = Number(v[2]);
+  }
+  const bij = get(p, "bij")?.split(",").map(Number);
+  if (bij && bij.length >= 2 && bij.every(Number.isFinite) && Math.abs(bij[0]) <= 180 && Math.abs(bij[1]) <= 90) {
+    f.near = { lng: bij[0], lat: bij[1], km: Math.min(50, Math.max(0.1, bij[2] || 2)) };
+    const place = get(p, "plek")?.trim().slice(0, 60);
+    if (place) f.place = place;
+  }
   return f;
 }
 
@@ -95,6 +133,12 @@ export function filterParams(f: ActivityFilter): URLSearchParams {
   if (f.labels.length) p.set("toon", LABELS.filter((l) => f.labels.includes(l)).join(","));
   if (f.q) p.set("q", f.q);
   if (f.group) p.set("rondje", f.group);
+  if (f.minKmh !== undefined || f.maxKmh !== undefined) p.set("snelheid", `${f.minKmh ?? 0}-${f.maxKmh ?? ""}`);
+  if (f.near) {
+    const r = (x: number, d: number) => Number(x.toFixed(d));
+    p.set("bij", `${r(f.near.lng, 4)},${r(f.near.lat, 4)},${r(f.near.km, 1)}`);
+    if (f.place) p.set("plek", f.place);
+  }
   return p;
 }
 
@@ -107,7 +151,17 @@ export function filterHref(f: ActivityFilter, month?: string): string {
 }
 
 export function isFiltered(f: ActivityFilter): boolean {
-  return !!(f.sport || f.minKm !== undefined || f.maxKm !== undefined || f.q || f.labels.length || f.group);
+  return !!(
+    f.sport ||
+    f.minKm !== undefined ||
+    f.maxKm !== undefined ||
+    f.q ||
+    f.labels.length ||
+    f.group ||
+    f.minKmh !== undefined ||
+    f.maxKmh !== undefined ||
+    f.near
+  );
 }
 
 export function toggleLabel(f: ActivityFilter, l: Label): ActivityFilter {
@@ -122,6 +176,13 @@ export function filterToRpc(f: ActivityFilter): Record<string, string | number |
   if (f.maxKm !== undefined) r.max_m = f.maxKm * 1000;
   if (f.q) r.q = f.q;
   if (f.group) r.group = f.group;
+  if (f.minKmh !== undefined) r.min_mps = f.minKmh / 3.6;
+  if (f.maxKmh !== undefined) r.max_mps = f.maxKmh / 3.6;
+  if (f.near) {
+    r.near_lng = f.near.lng;
+    r.near_lat = f.near.lat;
+    r.near_m = f.near.km * 1000;
+  }
   const has = (l: Label) => f.labels.includes(l);
   if (has("record")) r.record = true;
   if (has("favoriet")) r.favorite = true;

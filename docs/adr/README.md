@@ -36,3 +36,4 @@ een keuze niet opnieuw uit te zoeken, en weet iedereen (ook een AI-assistent) wa
 | [0017](0017-garmin-sync-elke-10-minuten.md) | Garmin-sync elke 10 minuten; activiteit zonder .FIT als samenvatting | Geaccepteerd |
 | [0018](0018-openbare-deellinks.md) | Openbare deellinks met geheim token; de database filtert wat gedeeld wordt | Geaccepteerd |
 | [0019](0019-activiteiten-bladeren.md) | Activiteiten bladeren: filters in de URL, oneindig scrollen met tijdlijn, filteren in de database | Geaccepteerd |
+| [0020](0020-inzichten-cijfers-en-plekken.md) | Inzichten in tabs Fitheid, Cijfers, Plekken; plekken uit startpunten, namen uit activiteitnamen | Geaccepteerd |
