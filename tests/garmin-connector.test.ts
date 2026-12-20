@@ -13,6 +13,7 @@ import {
   GarminError,
   garminBackfill,
   summaryStart,
+  summaryActivity,
   type TokenStore,
 } from "../supabase/functions/_shared/garmin.ts";
 
@@ -224,7 +225,11 @@ test("connector vernieuwt token als het bewaarde onverwacht geweigerd wordt", as
 // ---------- Backfill (volledige geschiedenis) ----------
 
 /** Nep-Garmin met `n` activiteiten, één per dag terug vanaf 2026-09-20, nieuwste eerst (zoals Garmin). */
-function historyFetch(n: number, log: { lists: URLSearchParams[]; downloads: string[] }) {
+function historyFetch(
+  n: number,
+  log: { lists: URLSearchParams[]; downloads: string[] },
+  download?: (id: string) => Response | undefined,
+) {
   const all = Array.from({ length: n }, (_, i) => {
     const d = new Date(Date.UTC(2026, 8, 20 - i, 7));
     return { activityId: 1000 + i, startTimeGMT: d.toISOString().slice(0, 19).replace("T", " "), activityType: { typeKey: "running" } };
@@ -242,6 +247,8 @@ function historyFetch(n: number, log: { lists: URLSearchParams[]; downloads: str
     }
     const id = url.pathname.split("/").pop()!;
     log.downloads.push(id);
+    const custom = download?.(id);
+    if (custom) return custom;
     const a = all.find((x) => String(x.activityId) === id)!;
     return new Response(zipSync({ [`${id}_ACTIVITY.fit`]: makeFit(summaryStart(a as never)!) }));
   }) as typeof fetch;
@@ -285,4 +292,64 @@ test("backfill zonder oudere activiteiten is meteen klaar", async () => {
   const r = await garminBackfill("k", new Date("2020-01-01T00:00:00Z"), { isKnown: async () => new Set(), fetchFn: historyFetch(5, log) });
   assert.equal(r.activities.length, 0);
   assert.equal(r.done, true);
+});
+
+// ---------- Activiteiten zonder .FIT ----------
+
+test("summaryActivity maakt een activiteit uit Garmins samenvatting", () => {
+  const a = summaryActivity({
+    activityId: 42,
+    activityName: "Handmatige rit",
+    startTimeGMT: "2025-03-09 10:34:03",
+    activityType: { typeKey: "road_biking" },
+    distance: 40681.6,
+    duration: 5400.5,
+    movingDuration: 5300,
+    elevationGain: 120,
+    averageSpeed: 7.5,
+    averageHR: 138,
+    averageBikingCadenceInRevPerMinute: 85,
+    calories: 900,
+  });
+  assert.ok(a);
+  assert.equal(a.sport, "ride");
+  assert.equal(a.sourceId, "42");
+  assert.equal(a.startTime.toISOString(), "2025-03-09T10:34:03.000Z");
+  assert.equal(a.distanceM, 40681.6);
+  assert.equal(a.elapsedTimeS, 5400.5);
+  assert.equal(a.movingTimeS, 5300);
+  assert.equal(a.avgCadence, 85);
+  assert.equal(a.streams, undefined);
+  assert.equal(a.rawFile, undefined);
+  assert.equal(summaryActivity({ activityId: 1 }), null);
+});
+
+test("backfill loopt door als een activiteit geen .FIT heeft", async () => {
+  const log = { lists: [] as URLSearchParams[], downloads: [] as string[] };
+  // 1003 = handmatige activiteit: zip zonder .fit. 1005 = Garmin geeft 404.
+  const fetchFn = historyFetch(10, log, (id) =>
+    id === "1003" ? new Response(zipSync({ "1003.gpx": new Uint8Array([1, 2, 3]) }))
+    : id === "1005" ? new Response("", { status: 404 })
+    : undefined);
+  const r = await garminBackfill("k", new Date("2026-09-20T07:00:00Z"), { isKnown: async () => new Set(), fetchFn }, 15);
+  assert.equal(r.activities.length, 10);
+  assert.equal(r.done, true);
+  const manual = r.activities.find((a) => a.sourceId === "1003")!;
+  assert.equal(manual.streams, undefined);
+  assert.equal(manual.sport, "run");
+  assert.ok(r.activities.find((a) => a.sourceId === "1004")!.streams);
+});
+
+test("gewone sync loopt door als een activiteit geen .FIT heeft, maar stopt bij een rate limit", async () => {
+  const now = new Date("2026-09-21T12:00:00Z");
+  const log = { lists: [] as URLSearchParams[], downloads: [] as string[] };
+  const noFit = historyFetch(3, log, (id) => (id === "1001" ? new Response(zipSync({ "x.tcx": new Uint8Array([1]) })) : undefined));
+  const c = garminConnector({ isKnown: async () => new Set(), fetchFn: noFit, now: () => now });
+  const r = await c.fetchNew("k", { lastStart: "2026-09-17T07:00:00.000Z" });
+  assert.deepEqual(r.activities.map((a) => a.sourceId).sort(), ["1000", "1001", "1002"]);
+  assert.equal(r.nextCursor.lastStart, "2026-09-20T07:00:00.000Z");
+
+  const limited = historyFetch(3, log, (id) => (id === "1001" ? new Response("", { status: 429 }) : undefined));
+  const c2 = garminConnector({ isKnown: async () => new Set(), fetchFn: limited, now: () => now });
+  await assert.rejects(c2.fetchNew("k", { lastStart: "2026-09-17T07:00:00.000Z" }), (e) => e instanceof GarminError && e.kind === "rate_limit");
 });
