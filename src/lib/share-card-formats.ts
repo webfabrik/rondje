@@ -10,3 +10,15 @@ export const CARD_FORMATS: { key: CardFormat; label: string; width: number; heig
 export function cardFormat(v: string | null | undefined) {
   return CARD_FORMATS.find((f) => f.key === v) ?? CARD_FORMATS[0];
 }
+
+/** Thema van het kaartje: donker (kaart over het hele kaartje) of licht (wit vlak met cijfers). */
+export type CardTheme = "donker" | "licht";
+
+export const CARD_THEMES: { key: CardTheme; label: string }[] = [
+  { key: "donker", label: "Donker" },
+  { key: "licht", label: "Licht" },
+];
+
+export function cardTheme(v: string | null | undefined): CardTheme {
+  return v === "licht" ? "licht" : "donker";
+}

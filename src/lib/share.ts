@@ -67,45 +67,77 @@ export interface Box {
   h: number;
 }
 
+/** Web-Mercator, genormaliseerd naar 0..1 (zelfde projectie als de kaarttegels). */
+export function mercator(lng: number, lat: number): [number, number] {
+  const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
+  return [(lng + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
+}
+
 /**
- * SVG-pad van de route, passend en gecentreerd in `box` (zelfde schaal voor x en y,
- * breedtegraad gecorrigeerd). Ontbrekende punten breken de lijn. Hooguit `max` punten.
+ * Hoe de kaart op het kaartje ligt: pixel = mercator * scale + offset. `zoom` is de (gebroken)
+ * kaartzoom waarbij 1 tegel 256 px is. Zo vallen route en kaarttegels precies over elkaar.
  */
-export function routePath(lat: (number | null)[] | null, lng: (number | null)[] | null, box: Box, max = 600): string | null {
+export interface MapView {
+  zoom: number;
+  scale: number;
+  ox: number;
+  oy: number;
+}
+
+/** Kaartbeeld waarin de route past en gecentreerd staat in `box`, of null zonder genoeg punten. */
+export function fitView(lat: (number | null)[] | null, lng: (number | null)[] | null, box: Box, maxZoom = 16): MapView | null {
   if (!lat || !lng) return null;
-  const pts: ([number, number] | null)[] = [];
+  let [minX, minY, maxX, maxY, n] = [Infinity, Infinity, -Infinity, -Infinity, 0];
+  for (let i = 0; i < Math.min(lat.length, lng.length); i++) {
+    const la = lat[i];
+    const lo = lng[i];
+    if (la == null || lo == null) continue;
+    const [x, y] = mercator(lo, la);
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+    n++;
+  }
+  if (n < 2) return null;
+  const scale = Math.min(box.w / Math.max(maxX - minX, 1e-12), box.h / Math.max(maxY - minY, 1e-12), 256 * 2 ** maxZoom);
+  return {
+    zoom: Math.log2(scale / 256),
+    scale,
+    ox: box.x + box.w / 2 - ((minX + maxX) / 2) * scale,
+    oy: box.y + box.h / 2 - ((minY + maxY) / 2) * scale,
+  };
+}
+
+/** SVG-pad van de route in een kaartbeeld. Ontbrekende punten breken de lijn. Hooguit `max` punten. */
+export function projectedPath(lat: (number | null)[], lng: (number | null)[], view: MapView, max = 600): string | null {
   const n = Math.min(lat.length, lng.length);
   const step = Math.max(1, Math.ceil(n / max));
+  let d = "";
+  let pen = false;
+  let count = 0;
   for (let i = 0; i < n; i += step) {
     const la = lat[i];
     const lo = lng[i];
-    pts.push(la == null || lo == null ? null : [lo, la]);
-  }
-  const ok = pts.filter((p): p is [number, number] => p != null);
-  if (ok.length < 2) return null;
-  const midLat = ok.reduce((s, p) => s + p[1], 0) / ok.length;
-  const kx = Math.cos((midLat * Math.PI) / 180);
-  const xs = ok.map((p) => p[0] * kx);
-  const ys = ok.map((p) => -p[1]);
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const spanX = maxX - minX || 1e-9;
-  const spanY = maxY - minY || 1e-9;
-  const scale = Math.min(box.w / spanX, box.h / spanY);
-  const offX = box.x + (box.w - spanX * scale) / 2;
-  const offY = box.y + (box.h - spanY * scale) / 2;
-  let d = "";
-  let pen = false;
-  for (const p of pts) {
-    if (!p) {
+    if (la == null || lo == null) {
       pen = false;
       continue;
     }
-    const x = offX + (p[0] * kx - minX) * scale;
-    const y = offY + (-p[1] - minY) * scale;
-    d += `${pen ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    const [mx, my] = mercator(lo, la);
+    d += `${pen ? "L" : "M"}${(mx * view.scale + view.ox).toFixed(1)} ${(my * view.scale + view.oy).toFixed(1)}`;
     pen = true;
+    count++;
   }
-  return d;
+  return count >= 2 ? d : null;
+}
+
+/**
+ * SVG-pad van de route, passend en gecentreerd in `box` (Web-Mercator, net als de kaart).
+ * Ontbrekende punten breken de lijn. Hooguit `max` punten.
+ */
+export function routePath(lat: (number | null)[] | null, lng: (number | null)[] | null, box: Box, max = 600): string | null {
+  const view = fitView(lat, lng, box);
+  return view && lat && lng ? projectedPath(lat, lng, view, max) : null;
 }
 
 /** Gesloten SVG-pad van het hoogteprofiel (vlak onder de lijn) in `box`, of null. */

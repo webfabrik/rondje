@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
+import { baseStyle, withFallback } from "@/lib/map-styles";
 import type { Sport } from "@/lib/connectors/types";
 import type { MapActivity, Place } from "@/lib/places";
 
@@ -45,24 +46,13 @@ export function PlacesMap({
     if (!ref.current) return;
     const map = new maplibregl.Map({
       container: ref.current,
-      style: {
-        version: 8,
-        sources: {
-          osm: {
-            type: "raster",
-            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-            tileSize: 256,
-            maxzoom: 19,
-            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers',
-          },
-        },
-        layers: [{ id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.6, "raster-opacity": 0.85 } }],
-      },
+      style: baseStyle(),
       center: [5.3, 52.1],
       zoom: 6,
       cooperativeGestures: true,
       attributionControl: { compact: true },
     });
+    withFallback(map);
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new maplibregl.FullscreenControl(), "top-right");

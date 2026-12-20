@@ -112,7 +112,9 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
   `cacheComponents` houdt Next eerder bezochte pagina's verborgen in de DOM (React Activity), dus zo'n regel blijft hangen.
 - Inloggen is een Server Action (`(kaal)/login/actions.ts`); uitloggen en `/welkom` doen een volledige paginalading.
 - Eenheden: `profiles.units`; geef `units` door aan `km()`, `elevation()`, `pace()`, `speed()` in `format.ts`.
-- Kaarten: MapLibre met OSM-rastertegels. `components/route-editor/` (RouteEditor, RouteView,
+- Kaarten: MapLibre met de vectorkaart Liberty van OpenFreeMap (gratis, geen sleutel; ADR 0022), stijl en
+  rasteralternatieven in `src/lib/map-styles.ts` (`baseStyle()`, `applyBasemap`, `withFallback`). Het deelkaartje
+  tekent zijn kaart zelf uit dezelfde vectortegels (`src/lib/share-map.ts`). `components/route-editor/` (RouteEditor, RouteView,
   ElevationProfile; editorgegevens in `routes.waypoints` v2) en `components/activity/ActivityMap.tsx` (activiteit, met hover-marker en gemarkeerde stukken).
 
 ## Help
