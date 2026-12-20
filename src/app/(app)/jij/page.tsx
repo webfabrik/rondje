@@ -1,8 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, ChevronRight, LifeBuoy, MapPinned, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChevronRight, LifeBuoy, Link2, MapPinned, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getConnections, type Connection } from "@/lib/api";
+import { dateTime } from "@/lib/format";
+import { canSyncNow, sourceLabel, SYNC_SOURCES } from "@/lib/sync-sources";
+import { SyncButton } from "@/components/SyncButton";
 import { displayName, getMyProfile } from "@/lib/profile-api";
 import { SignOutButton } from "@/components/nav/SignOutButton";
 import { Loading, PageHeader } from "@/components/ui/PageHeader";
@@ -40,7 +44,8 @@ function Row({ href, icon: Icon, title, desc }: { href: string; icon: LucideIcon
 }
 
 async function You() {
-  const profile = await getMyProfile(await createClient());
+  const db = await createClient();
+  const [profile, connections] = await Promise.all([getMyProfile(db), getConnections(db).catch(() => [] as Connection[])]);
   if (!profile) return null;
   const name = displayName(profile);
   return (
@@ -58,6 +63,8 @@ async function You() {
         <ChevronRight className="size-4 shrink-0 text-zinc-400" />
       </Link>
 
+      <Sources connections={connections} />
+
       <nav aria-label="Jij" className="card divide-y divide-zinc-100 overflow-hidden">
         <Row href="/trainingsplan" icon={CalendarDays} title="Trainingsplan" desc="Je plan richting een doel" />
         <Row href="/routes/plannen" icon={MapPinned} title="Route plannen" desc="Nieuwe route op de kaart" />
@@ -68,5 +75,50 @@ async function You() {
 
       <SignOutButton />
     </div>
+  );
+}
+
+/** Gekoppelde bronnen met de laatste stand en "Nu ophalen". Klaar voor meer bronnen dan Garmin. */
+function Sources({ connections }: { connections: Connection[] }) {
+  const syncable = connections.some((c) => canSyncNow(c.provider_id));
+  return (
+    <section aria-labelledby="bronnen" className="card overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-4 pt-4">
+        <h2 id="bronnen" className="section-title">
+          Synchroniseren
+        </h2>
+        <Link href="/instellingen#koppelingen" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+          Koppelingen
+        </Link>
+      </div>
+      {connections.length === 0 ? (
+        <p className="flex items-center gap-2 px-4 py-4 text-sm text-zinc-500">
+          <Link2 className="size-4" aria-hidden="true" /> Nog geen bron gekoppeld.
+        </p>
+      ) : (
+        <ul className="divide-y divide-zinc-100">
+          {connections.map((c) => (
+            <li key={c.id} className="px-4 py-3 text-sm">
+              <div className="font-semibold">{sourceLabel(c.provider_id)}</div>
+              {!canSyncNow(c.provider_id) ? (
+                <div className="text-zinc-500">Eenmalig geïmporteerd, wordt niet bijgewerkt</div>
+              ) : c.last_error ? (
+                <div className="text-red-700">Mislukt: {c.last_error}</div>
+              ) : (
+                <div className="text-zinc-500">
+                  {c.last_synced_at ? `Opgehaald ${dateTime(c.last_synced_at)}` : "Nog niet opgehaald"}
+                  {SYNC_SOURCES[c.provider_id]?.schedule && ` · ${SYNC_SOURCES[c.provider_id].schedule}`}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {syncable && (
+        <div className="border-t border-zinc-100 px-4 py-3">
+          <SyncButton />
+        </div>
+      )}
+    </section>
   );
 }

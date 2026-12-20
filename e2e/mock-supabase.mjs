@@ -77,7 +77,12 @@ function filterActivities(f = {}) {
       (f.min_m == null || (a.distance_m ?? 0) >= f.min_m) &&
       (f.max_m == null || (a.distance_m ?? 0) < f.max_m) &&
       (f.min_mps == null || (a.distance_m ?? 0) / (a.moving_time_s || 1) >= f.min_mps) &&
-      (f.max_mps == null || (a.distance_m ?? 0) / (a.moving_time_s || 1) < f.max_mps),
+      (f.max_mps == null || (a.distance_m ?? 0) / (a.moving_time_s || 1) < f.max_mps) &&
+      (!f.not_sport || a.sport !== f.not_sport) &&
+      (!f.not_favorite || !a.favorite) &&
+      (f.not_min_m == null ||
+        a.distance_m == null ||
+        !(a.distance_m >= f.not_min_m && (f.not_max_m == null || a.distance_m < f.not_max_m))),
   );
 }
 
@@ -357,6 +362,8 @@ const server = http.createServer(async (req, res) => {
     }
     return send(res, 200, { ok: true });
   }
+  // Nu ophalen (sync-icoon en Jij-pagina).
+  if (path === "/functions/v1/garmin-sync") return send(res, 200, { results: [{ added: 2 }] });
   if (path.startsWith("/functions/v1/")) return send(res, 200, { ok: true });
   send(res, 404, { msg: `nep-supabase kent ${req.method} ${path} niet` });
 });

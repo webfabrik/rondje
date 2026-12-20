@@ -112,7 +112,9 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [origin, setOrigin] = useState<Origin>("planner");
-  const [mapReady, setMapReady] = useState(false);
+  // Teller i.p.v. boolean: elke nieuwe kaart (ook na terugkeren naar een verborgen pagina) telt op,
+  // zodat de effecten hieronder opnieuw tekenen zodra de nieuwe stijl geladen is.
+  const [mapGen, setMapGen] = useState(0);
   const [geoAsk, setGeoAsk] = useState(false);
 
   const present = hist.present;
@@ -136,6 +138,10 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
+  // Stijl van de huidige kaart geladen? Met cacheComponents verbergt Next een bezochte pagina (React Activity):
+  // de kaart wordt dan opgeruimd en bij terugkeer opnieuw gemaakt, terwijl de state (mapGen) blijft staan.
+  const styleLoaded = useRef(false);
+  const mapReady = mapGen > 0;
   const ref = useRef({ display, merged, manual, menuOpen: false, dragging: -1, justDragged: false, lineDrag: null as LineDrag | null });
   useEffect(() => {
     ref.current.display = display;
@@ -195,7 +201,8 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
       applyBasemap(m, base, isOverlay(savedOverlay) ? savedOverlay : null, "route-casing");
       setBasemap(base);
       setOverlay(isOverlay(savedOverlay) ? savedOverlay : null);
-      setMapReady(true);
+      styleLoaded.current = true;
+      setMapGen((g) => g + 1);
     });
 
     const ptOf = (e: { lngLat: maplibregl.LngLat }): LngLat => [e.lngLat.lng, e.lngLat.lat];
@@ -321,6 +328,7 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
       container.removeEventListener("touchstart", onDown, true);
       markers.current.forEach((mk) => mk.remove());
       markers.current = [];
+      styleLoaded.current = false;
       m.remove();
       mapRef.current = null;
     };
@@ -330,17 +338,19 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
 
   // Achtergrondkaart wisselen
   useEffect(() => {
-    const m = mapRef.current;
-    if (!m || !mapReady) return;
+    // Alleen met geladen stijl, anders gooit MapLibre "Style is not done loading".
+    const m = styleLoaded.current ? mapRef.current : null;
+    if (!m) return;
     applyBasemap(m, basemap, overlay, "route-casing");
     LS.set("basemap", basemap);
     LS.set("overlay", overlay ?? "");
-  }, [basemap, overlay, mapReady]);
+  }, [basemap, overlay, mapGen]);
 
   // Route tekenen
   useEffect(() => {
-    const m = mapRef.current;
-    if (!m || !mapReady) return;
+    // Alleen met geladen stijl, anders gooit MapLibre "Style is not done loading".
+    const m = styleLoaded.current ? mapRef.current : null;
+    if (!m) return;
     const features: GeoJSON.Feature[] = display.points.slice(0, -1).map((a, i) => {
       const leg = display.legs[i] ?? straightLeg(a, display.points[i + 1]);
       return {
@@ -351,14 +361,15 @@ export function RouteEditor({ initial = {} }: { initial?: EditorInitial }) {
     });
     setGeo(m, "legs", { type: "FeatureCollection", features });
     setGeo(m, "colored", merged && colorBy !== "plain" ? coloredSegments(merged, colorBy) : EMPTY_FC);
-  }, [display, merged, colorBy, mapReady]);
+  }, [display, merged, colorBy, mapGen]);
 
   // Punt op de kaart bij hover in het hoogteprofiel
   useEffect(() => {
-    const m = mapRef.current;
-    if (!m || !mapReady) return;
+    // Alleen met geladen stijl, anders gooit MapLibre "Style is not done loading".
+    const m = styleLoaded.current ? mapRef.current : null;
+    if (!m) return;
     setGeo(m, "hover", merged && hoverD != null ? point(pointAt(merged, hoverD).p) : EMPTY_FC);
-  }, [hoverD, merged, mapReady]);
+  }, [hoverD, merged, mapGen]);
 
   // Markers bijwerken (hergebruiken, zodat slepen niet onderbroken wordt)
   useEffect(() => {

@@ -67,7 +67,15 @@ export interface ActivityFilter {
   near?: { lng: number; lat: number; km: number };
   /** Naam van die plek, alleen om te tonen. */
   place?: string;
+  /** Juist verbergen (chip twee keer getikt): deze sport, deze afstand, deze labels. */
+  notSport?: Sport;
+  notMinKm?: number;
+  notMaxKm?: number;
+  notLabels?: Label[];
 }
+
+/** Stand van een filterknop. Tikken gaat rond: uit → alleen deze → zonder deze → uit. */
+export type ChipState = "alleen" | "zonder" | null;
 
 /** Afstandsknoppen per soort sport. [min, max) in km; max undefined = en langer. */
 export function distanceBuckets(sport?: Sport): [number, number | undefined][] {
@@ -98,17 +106,26 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** URL (?sport=ride&afstand=50-100&toon=record,favoriet&q=rondje&rondje=<id>) → filter. Onzin wordt genegeerd. */
 export function parseFilter(p: Params): ActivityFilter {
   const f: ActivityFilter = { labels: [] };
-  const sport = get(p, "sport");
-  if (sport && (SPORTS as string[]).includes(sport)) f.sport = sport as Sport;
-  const m = get(p, "afstand")?.match(/^(\d+(?:\.\d+)?)?-(\d+(?:\.\d+)?)?$/);
-  if (m && (m[1] || m[2])) {
-    if (m[1] && Number(m[1]) > 0) f.minKm = Number(m[1]);
-    if (m[2]) f.maxKm = Number(m[2]);
+  const sport = parseSport(get(p, "sport"));
+  if (sport) f.sport = sport;
+  const [min, max] = parseKm(get(p, "afstand"));
+  if (min !== undefined) f.minKm = min;
+  if (max !== undefined) f.maxKm = max;
+  // Verbergen kan niet tegelijk met "alleen" op hetzelfde onderdeel.
+  const notSport = parseSport(get(p, "zonder-sport"));
+  if (notSport && !f.sport) f.notSport = notSport;
+  const [nMin, nMax] = parseKm(get(p, "zonder-afstand"));
+  if ((nMin !== undefined || nMax !== undefined) && f.minKm === undefined && f.maxKm === undefined) {
+    if (nMin !== undefined) f.notMinKm = nMin;
+    if (nMax !== undefined) f.notMaxKm = nMax;
   }
   const q = get(p, "q")?.trim().slice(0, 80);
   if (q) f.q = q;
   const toon = get(p, "toon");
   if (toon) f.labels = LABELS.filter((l) => toon.split(",").includes(l));
+  const zonder = get(p, "zonder");
+  const notLabels = zonder ? LABELS.filter((l) => zonder.split(",").includes(l) && !f.labels.includes(l)) : [];
+  if (notLabels.length) f.notLabels = notLabels;
   const group = get(p, "rondje");
   if (group && UUID.test(group)) f.group = group.toLowerCase();
   const v = get(p, "snelheid")?.match(/^(\d+(?:\.\d+)?)?-(\d+(?:\.\d+)?)?$/);
@@ -125,12 +142,26 @@ export function parseFilter(p: Params): ActivityFilter {
   return f;
 }
 
+function parseSport(v?: string): Sport | undefined {
+  return v && (SPORTS as string[]).includes(v) ? (v as Sport) : undefined;
+}
+
+/** "50-100", "0-25" of "150-" → [min, max] in km (min 0 = geen ondergrens). */
+function parseKm(v?: string): [number | undefined, number | undefined] {
+  const m = v?.match(/^(\d+(?:\.\d+)?)?-(\d+(?:\.\d+)?)?$/);
+  if (!m || !(m[1] || m[2])) return [undefined, undefined];
+  return [m[1] && Number(m[1]) > 0 ? Number(m[1]) : undefined, m[2] ? Number(m[2]) : undefined];
+}
+
 /** Filter → URL-parameters (zonder lege waarden), in vaste volgorde. */
 export function filterParams(f: ActivityFilter): URLSearchParams {
   const p = new URLSearchParams();
   if (f.sport) p.set("sport", f.sport);
   if (f.minKm !== undefined || f.maxKm !== undefined) p.set("afstand", `${f.minKm ?? 0}-${f.maxKm ?? ""}`);
   if (f.labels.length) p.set("toon", LABELS.filter((l) => f.labels.includes(l)).join(","));
+  if (f.notSport) p.set("zonder-sport", f.notSport);
+  if (f.notMinKm !== undefined || f.notMaxKm !== undefined) p.set("zonder-afstand", `${f.notMinKm ?? 0}-${f.notMaxKm ?? ""}`);
+  if (f.notLabels?.length) p.set("zonder", LABELS.filter((l) => f.notLabels!.includes(l)).join(","));
   if (f.q) p.set("q", f.q);
   if (f.group) p.set("rondje", f.group);
   if (f.minKmh !== undefined || f.maxKmh !== undefined) p.set("snelheid", `${f.minKmh ?? 0}-${f.maxKmh ?? ""}`);
@@ -152,18 +183,72 @@ export function filterHref(f: ActivityFilter, month?: string): string {
 
 export function isFiltered(f: ActivityFilter): boolean {
   return !!(
-    f.sport ||
-    f.minKm !== undefined ||
-    f.maxKm !== undefined ||
-    f.q ||
-    f.labels.length ||
-    f.group ||
-    f.minKmh !== undefined ||
-    f.maxKmh !== undefined ||
-    f.near
+    f.sport || f.minKm !== undefined || f.maxKm !== undefined || f.q || f.labels.length || f.group ||
+    f.notSport || f.notMinKm !== undefined || f.notMaxKm !== undefined || f.notLabels?.length ||
+    f.minKmh !== undefined || f.maxKmh !== undefined || f.near
   );
 }
 
+/** Aantal actieve filters op de Filters-knop (sport, afstand en elk label tellen één keer). */
+export function activeFilterCount(f: ActivityFilter): number {
+  const km = f.minKm !== undefined || f.maxKm !== undefined || f.notMinKm !== undefined || f.notMaxKm !== undefined;
+  return (f.sport || f.notSport ? 1 : 0) + (km ? 1 : 0) + f.labels.length + (f.notLabels?.length ?? 0);
+}
+
+const next = (s: ChipState): ChipState => (s === null ? "alleen" : s === "alleen" ? "zonder" : null);
+
+export function sportState(f: ActivityFilter, s: Sport): ChipState {
+  return f.sport === s ? "alleen" : f.notSport === s ? "zonder" : null;
+}
+
+/** Sport-knop tikken. De afstandsknoppen horen bij de sport, dus een gekozen afstand vervalt. */
+export function cycleSport(f: ActivityFilter, s: Sport): ActivityFilter {
+  const st = next(sportState(f, s));
+  return {
+    ...f,
+    sport: st === "alleen" ? s : undefined,
+    notSport: st === "zonder" ? s : undefined,
+    minKm: undefined,
+    maxKm: undefined,
+    notMinKm: undefined,
+    notMaxKm: undefined,
+  };
+}
+
+export function kmState(f: ActivityFilter, [min, max]: [number, number | undefined]): ChipState {
+  const is = (a: number | undefined, b: number | undefined) =>
+    (a !== undefined || b !== undefined) && (a ?? 0) === min && b === max;
+  return is(f.minKm, f.maxKm) ? "alleen" : is(f.notMinKm, f.notMaxKm) ? "zonder" : null;
+}
+
+export function cycleKm(f: ActivityFilter, bucket: [number, number | undefined]): ActivityFilter {
+  const st = next(kmState(f, bucket));
+  const [min, max] = bucket;
+  return {
+    ...f,
+    minKm: st === "alleen" ? min || undefined : undefined,
+    maxKm: st === "alleen" ? max : undefined,
+    notMinKm: st === "zonder" ? min || undefined : undefined,
+    notMaxKm: st === "zonder" ? max : undefined,
+  };
+}
+
+export function labelState(f: ActivityFilter, l: Label): ChipState {
+  return f.labels.includes(l) ? "alleen" : f.notLabels?.includes(l) ? "zonder" : null;
+}
+
+export function cycleLabel(f: ActivityFilter, l: Label): ActivityFilter {
+  const st = next(labelState(f, l));
+  const labels = f.labels.filter((x) => x !== l);
+  const notLabels = (f.notLabels ?? []).filter((x) => x !== l);
+  if (st === "alleen") labels.push(l);
+  if (st === "zonder") notLabels.push(l);
+  const out: ActivityFilter = { ...f, labels, notLabels };
+  if (!notLabels.length) delete out.notLabels;
+  return out;
+}
+
+/** Label aan of uit (zonder de "verbergen"-stand). */
 export function toggleLabel(f: ActivityFilter, l: Label): ActivityFilter {
   return { ...f, labels: f.labels.includes(l) ? f.labels.filter((x) => x !== l) : [...f.labels, l] };
 }
@@ -191,6 +276,20 @@ export function filterToRpc(f: ActivityFilter): Record<string, string | number |
   if (has("wedstrijd") && has("evenement")) r.event = "any";
   else if (has("wedstrijd")) r.event = "race";
   else if (has("evenement")) r.event = "event";
+  // Verbergen (migratie filters_verbergen).
+  if (f.notSport) r.not_sport = f.notSport;
+  if (f.notMinKm !== undefined || f.notMaxKm !== undefined) {
+    r.not_min_m = (f.notMinKm ?? 0) * 1000;
+    if (f.notMaxKm !== undefined) r.not_max_m = f.notMaxKm * 1000;
+  }
+  const not = (l: Label) => !!f.notLabels?.includes(l);
+  if (not("record")) r.not_record = true;
+  if (not("favoriet")) r.not_favorite = true;
+  if (not("route")) r.not_route = true;
+  if (not("vaker")) r.not_repeat = true;
+  if (not("wedstrijd") && not("evenement")) r.not_event = "any";
+  else if (not("wedstrijd")) r.not_event = "race";
+  else if (not("evenement")) r.not_event = "event";
   return r;
 }
 

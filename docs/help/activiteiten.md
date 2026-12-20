@@ -35,6 +35,12 @@ knop is het aantal filters dat aan staat.
   - **Opgeslagen route**: activiteiten die een route volgen die je hebt opgeslagen.
   - **Vaker gedaan**: rondjes die je meer dan één keer hebt gedaan.
 
+**Tik je een knop nog een keer, dan verberg je die activiteiten juist.** De knop wordt rood en doorgestreept
+(met een oogje). Zo zie je bijvoorbeeld al je ritten behalve die van 50–100 km, of alles behalve wandelingen.
+Een derde tik zet het filter weer uit.
+
+Bovenaan blijft **Deze week** altijd staan, ook als je filtert. Die telt altijd al je activiteiten van deze week.
+
 Filters kun je combineren. De tijdlijn telt dan alleen wat aan je filters voldoet: kies bijvoorbeeld
 Fietsen + Wedstrijden en je ziet meteen in welke maanden je koers reed. Alles staat in het adres van de
 pagina, dus je kunt een gefilterde lijst als bladwijzer bewaren. **Wis filters** zet alles terug.
@@ -69,6 +75,6 @@ Activiteiten zonder GPS (loopband, zwembad, binnen) doen hier niet aan mee.
   (trigger `activities_garmin_labels`).
 - Lijst: `search_activities(f, p_before, p_after, p_limit)` en tijdlijn: `activity_months(f)`, beide op
   `activities_filtered(f)` (security invoker, RLS geldt). `f` is jsonb, gemaakt door `filterToRpc()`.
-- URL-parameters en filters: `src/lib/activity-filter.ts` (`?sport=&afstand=&toon=&q=&rondje=&tot=jjjj-mm`).
+- URL-parameters en filters: `src/lib/activity-filter.ts` (`?sport=&afstand=&toon=&q=&rondje=&tot=jjjj-mm`, verbergen met `zonder-sport=`, `zonder-afstand=` en `zonder=`).
 - UI: `src/components/activities/` (`FilterBar`, `Timeline`, `ActivityFeed`), labels zetten:
   `components/activity/ActivityLabels.tsx`.
