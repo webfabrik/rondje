@@ -14,6 +14,7 @@ import {
   garminBackfill,
   summaryStart,
   summaryActivity,
+  garminExtra,
   type TokenStore,
 } from "../supabase/functions/_shared/garmin.ts";
 
@@ -352,4 +353,13 @@ test("gewone sync loopt door als een activiteit geen .FIT heeft, maar stopt bij 
   const limited = historyFetch(3, log, (id) => (id === "1001" ? new Response("", { status: 429 }) : undefined));
   const c2 = garminConnector({ isKnown: async () => new Set(), fetchFn: limited, now: () => now });
   await assert.rejects(c2.fetchNew("k", { lastStart: "2026-09-17T07:00:00.000Z" }), (e) => e instanceof GarminError && e.kind === "rate_limit");
+});
+
+test("garminExtra neemt wedstrijd en favoriet mee", () => {
+  assert.deepEqual(garminExtra({ activityId: 1, activityType: { typeKey: "road_biking" } }), { garminTypeKey: "road_biking" });
+  assert.deepEqual(
+    garminExtra({ activityId: 2, activityType: { typeKey: "running" }, eventType: { typeKey: "race" }, favorite: true }),
+    { garminTypeKey: "running", garminEventType: "race", garminFavorite: true },
+  );
+  assert.deepEqual(garminExtra({ activityId: 3, eventType: { typeKey: "uncategorized" }, favorite: false }), { garminTypeKey: undefined });
 });

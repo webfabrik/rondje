@@ -32,6 +32,8 @@ ervoor staat. Alles wordt automatisch bijgehouden zodra je activiteiten binnenko
 | **Langste rit / run** | Langer dan alle eerdere activiteiten van die sport (vanaf je 4e activiteit) |
 | **Meeste hoogtemeters** | Meer klimmen dan ooit tevoren (vanaf 50 m) |
 
+Daarnaast kun je activiteiten zelf labelen (favoriet, wedstrijd, evenement) en ziet Rondje welke rondjes je vaker deed: zie [Door je activiteiten bladeren](/help/activiteiten).
+
 Het kleine lijntje links is je route, getekend zonder kaart. Activiteiten zonder GPS (loopband, binnen) tonen het sporticoon.
 
 ## Hoe wordt de vorm berekend?

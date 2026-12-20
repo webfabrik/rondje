@@ -1,30 +1,57 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Activity as ActivityIcon, ChevronRight, Clock, Mountain, Route } from "lucide-react";
+import { Activity as ActivityIcon, ChevronRight, Clock, Mountain, Route, SearchX } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getConnections, listActivities, type ActivityListItem, type Connection } from "@/lib/api";
+import { activityMonths, getConnections, searchActivities, type ActivityListItem, type Connection } from "@/lib/api";
 import { getMyProfile } from "@/lib/profile-api";
 import { dateTime, distanceUnit, distanceValue, durationShort, elevation, type Units } from "@/lib/format";
 import { SyncButton } from "@/components/SyncButton";
-import { ActivityCard } from "@/components/activity/ActivityCard";
+import { ActivityFeed } from "@/components/activities/ActivityFeed";
+import { FilterBar } from "@/components/activities/FilterBar";
+import { Timeline } from "@/components/activities/Timeline";
+import {
+  buildTimeline,
+  filterHref,
+  filterToRpc,
+  isFiltered,
+  monthEnd,
+  PAGE_SIZE,
+  parseFilter,
+  parseMonth,
+} from "@/lib/activity-filter";
 import { highlightsFor } from "@/lib/insights-api";
 import { groupHighlights, highlightChips } from "@/lib/insights";
 import { EmptyState, Loading, PageHeader } from "@/components/ui/PageHeader";
 
-export default function Home() {
+export default function Home(props: PageProps<"/">) {
   return (
     <Suspense fallback={<Loading />}>
-      <Activities />
+      <Activities searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Activities() {
+async function Activities({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const filter = parseFilter(sp);
+  const month = parseMonth(typeof sp.tot === "string" ? sp.tot : undefined);
+  const rpc = filterToRpc(filter);
   const db = await createClient();
-  const [activities, connections, profile] = await Promise.all([listActivities(db), getConnections(db), getMyProfile(db)]);
+  const [activities, months, connections, profile] = await Promise.all([
+    searchActivities(db, rpc, { before: month ? monthEnd(month) : undefined, limit: PAGE_SIZE }),
+    activityMonths(db, rpc),
+    getConnections(db),
+    getMyProfile(db),
+  ]);
   const units = profile?.units ?? "metric";
   const highlights = groupHighlights(await highlightsFor(db, activities.map((a) => a.id)));
+  const chips = Object.fromEntries(activities.map((a) => [a.id, highlightChips(highlights.get(a.id) ?? [], units)]));
   const garmin = connections.find((c) => c.provider_id === "garmin");
+  const filtered = isFiltered(filter);
+  const total = months.reduce((s, m) => s + m.activities, 0);
+  const timeline = buildTimeline(months);
+  // Na een sprong: zijn er nieuwere activiteiten dan de gekozen maand?
+  const hasNewer = !!month && months.some((m) => m.month.slice(0, 7) > month);
 
   return (
     <div className="flex flex-col gap-5">
@@ -47,20 +74,46 @@ async function Activities() {
       )}
       {garmin?.last_error && <SyncProblem garmin={garmin} />}
 
-      {activities.length > 0 && <WeekSummary activities={activities} units={units} />}
+      {!filtered && !month && activities.length > 0 && <WeekSummary activities={activities} units={units} />}
 
-      {activities.length === 0 ? (
+      {total === 0 && !filtered ? (
         <EmptyState icon={<ActivityIcon className="size-10" />} title="Nog geen activiteiten">
           Zodra je Garmin gekoppeld is, verschijnen je runs en ritten hier.
         </EmptyState>
       ) : (
-        <ul className="flex flex-col gap-2.5">
-          {activities.map((a) => (
-            <li key={a.id}>
-              <ActivityCard a={a} units={units} chips={highlightChips(highlights.get(a.id) ?? [], units)} />
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_12rem] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-4">
+            <FilterBar filter={filter} total={total} />
+            {filter.group && (
+              <p className="card flex flex-wrap items-center gap-x-2 gap-y-1 border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                <span className="font-semibold">Alle keren dat je dit rondje deed.</span>
+                <Link href={filterHref({ ...filter, group: undefined })} className="font-semibold underline">
+                  Toon alles
+                </Link>
+              </p>
+            )}
+            <Timeline variant="mobile" years={timeline} filter={filter} active={month} />
+            {activities.length === 0 ? (
+              <EmptyState icon={<SearchX className="size-10" />} title="Niets gevonden">
+                Geen activiteiten met deze filters.{" "}
+                <Link href="/" className="font-semibold text-brand-600">
+                  Wis filters
+                </Link>
+              </EmptyState>
+            ) : (
+              <ActivityFeed
+                key={filterHref(filter, month)}
+                initial={activities}
+                initialChips={chips}
+                filter={rpc}
+                months={months}
+                units={units}
+                hasNewer={hasNewer}
+              />
+            )}
+          </div>
+          <Timeline variant="desktop" years={timeline} filter={filter} active={month} />
+        </div>
       )}
     </div>
   );
