@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { marked } from "marked";
-import { addHeadingIds, parseHelpDoc, slugFromFile, sortHelp, type HelpDoc } from "./help";
+import { addHeadingIds, parseHelpDoc, slugFromFile, sortHelp, wrapTables, type HelpDoc } from "./help";
 
 const HELP_DIR = path.join(process.cwd(), "docs", "help");
 
@@ -20,5 +20,5 @@ export async function getHelp(slug: string): Promise<(HelpDoc & { html: string }
   "use cache";
   const doc = (await listHelp()).find((d) => d.slug === slug);
   if (!doc) return null;
-  return { ...doc, html: addHeadingIds(await marked.parse(doc.body, { gfm: true })) };
+  return { ...doc, html: wrapTables(addHeadingIds(await marked.parse(doc.body, { gfm: true }))) };
 }

@@ -1,18 +1,25 @@
 import Link from "next/link";
-import { Flag, Repeat, Route, Search, Star, Trophy, Award, X } from "lucide-react";
+import { EyeOff, Flag, Repeat, Route, Search, Star, Trophy, Award, X } from "lucide-react";
 import type { Sport } from "@/lib/connectors/types";
 import { SPORT_LABEL } from "@/lib/format";
 import {
   LABELS,
   LABEL_TEXT,
   LABEL_TITLE,
+  activeFilterCount,
+  cycleKm,
+  cycleLabel,
+  cycleSport,
   distanceBuckets,
   distanceLabel,
   filterHref,
   filterParams,
   isFiltered,
-  toggleLabel,
+  kmState,
+  labelState,
+  sportState,
   type ActivityFilter,
+  type ChipState,
   type Label,
 } from "@/lib/activity-filter";
 import { FilterPanel } from "./FilterPanel";
@@ -27,11 +34,34 @@ const ICON: Record<Label, typeof Star> = {
   vaker: Repeat,
 };
 
-function chipClass(active: boolean) {
-  return `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap ring-1 transition ring-inset ${
-    active ? "bg-zinc-900 text-white ring-zinc-900" : "bg-white text-zinc-700 ring-zinc-200 hover:bg-zinc-50"
-  }`;
+function chipClass(state: ChipState | boolean) {
+  const look =
+    state === "zonder"
+      ? "bg-red-50 text-red-800 line-through decoration-red-400 ring-red-200 hover:bg-red-100"
+      : state
+        ? "bg-zinc-900 text-white ring-zinc-900"
+        : "bg-white text-zinc-700 ring-zinc-200 hover:bg-zinc-50";
+  return `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap ring-1 transition ring-inset ${look}`;
 }
+
+/** Toegankelijke stand van een knop + uitleg wat de volgende tik doet. */
+function chipProps(state: ChipState, name: string) {
+  return {
+    className: chipClass(state),
+    "aria-current": state === "alleen" ? ("true" as const) : undefined,
+    "aria-label": state === "zonder" ? `${name} (verborgen)` : undefined,
+    title:
+      state === null
+        ? `Alleen ${name.toLowerCase()} tonen`
+        : state === "alleen"
+          ? `Tik nog eens om ${name.toLowerCase()} juist te verbergen`
+          : "Tik nog eens om dit filter uit te zetten",
+  };
+}
+
+/** Oogje met streep bij een verborgen keuze. */
+const Hidden = ({ state }: { state: ChipState }) =>
+  state === "zonder" ? <EyeOff className="size-3.5 no-underline" aria-hidden="true" /> : null;
 
 /**
  * Filters boven de lijst. Alles staat in de URL (deelbaar, terug-knop werkt) en het zijn gewone links,
@@ -40,8 +70,7 @@ function chipClass(active: boolean) {
 export function FilterBar({ filter, total }: { filter: ActivityFilter; total: number }) {
   const hidden = [...filterParams({ ...filter, q: undefined }).entries()];
   const buckets = distanceBuckets(filter.sport);
-  const activeCount =
-    (filter.sport ? 1 : 0) + (filter.minKm !== undefined || filter.maxKm !== undefined ? 1 : 0) + filter.labels.length;
+  const activeCount = activeFilterCount(filter);
   const search = (
     <form action="/" className="relative" role="search">
       {hidden.map(([k, v]) => (
@@ -63,22 +92,29 @@ export function FilterBar({ filter, total }: { filter: ActivityFilter; total: nu
       <FilterPanel search={search} activeCount={activeCount}>
         <div className="flex flex-wrap gap-2" aria-label="Sport" role="group">
           <Link
-            href={filterHref({ ...filter, sport: undefined, minKm: undefined, maxKm: undefined })}
-            className={chipClass(!filter.sport)}
-            aria-current={!filter.sport ? "true" : undefined}
+            href={filterHref({
+              ...filter,
+              sport: undefined,
+              notSport: undefined,
+              minKm: undefined,
+              maxKm: undefined,
+              notMinKm: undefined,
+              notMaxKm: undefined,
+            })}
+            className={chipClass(!filter.sport && !filter.notSport)}
+            aria-current={!filter.sport && !filter.notSport ? "true" : undefined}
           >
             Alles
           </Link>
-          {SPORTS.map((s) => (
-            <Link
-              key={s}
-              href={filterHref({ ...filter, sport: filter.sport === s ? undefined : s, minKm: undefined, maxKm: undefined })}
-              className={chipClass(filter.sport === s)}
-              aria-current={filter.sport === s ? "true" : undefined}
-            >
-              {SPORT_LABEL[s]}
-            </Link>
-          ))}
+          {SPORTS.map((s) => {
+            const state = sportState(filter, s);
+            return (
+              <Link key={s} href={filterHref(cycleSport(filter, s))} {...chipProps(state, SPORT_LABEL[s])}>
+                <Hidden state={state} />
+                {SPORT_LABEL[s]}
+              </Link>
+            );
+          })}
         </div>
 
         <div role="group" aria-labelledby="filter-afstand">
@@ -87,16 +123,12 @@ export function FilterBar({ filter, total }: { filter: ActivityFilter; total: nu
           </h3>
           <div className="flex flex-wrap gap-2">
             {buckets.map(([min, max]) => {
-              const active =
-                (filter.minKm ?? 0) === min && filter.maxKm === max && (filter.minKm !== undefined || filter.maxKm !== undefined);
+              const state = kmState(filter, [min, max]);
+              const label = distanceLabel(min, max);
               return (
-                <Link
-                  key={`${min}-${max}`}
-                  href={filterHref(active ? { ...filter, minKm: undefined, maxKm: undefined } : { ...filter, minKm: min || undefined, maxKm: max })}
-                  className={chipClass(active)}
-                  aria-current={active ? "true" : undefined}
-                >
-                  {distanceLabel(min, max)}
+                <Link key={`${min}-${max}`} href={filterHref(cycleKm(filter, [min, max]))} {...chipProps(state, label)}>
+                  <Hidden state={state} />
+                  {label}
                 </Link>
               );
             })}
@@ -105,26 +137,22 @@ export function FilterBar({ filter, total }: { filter: ActivityFilter; total: nu
 
         <div role="group" aria-labelledby="filter-labels">
           <h3 id="filter-labels" className="mb-2 text-sm font-semibold text-zinc-500">
-            Toon alleen
+            Labels
           </h3>
           <div className="flex flex-wrap gap-2">
             {LABELS.map((l) => {
-              const Icon = ICON[l];
-              const active = filter.labels.includes(l);
+              const st = labelState(filter, l);
+              const Icon = st === "zonder" ? EyeOff : ICON[l];
+              const props = chipProps(st, LABEL_TEXT[l]);
               return (
-                <Link
-                  key={l}
-                  href={filterHref(toggleLabel(filter, l))}
-                  className={chipClass(active)}
-                  title={LABEL_TITLE[l]}
-                  aria-current={active ? "true" : undefined}
-                >
+                <Link key={l} href={filterHref(cycleLabel(filter, l))} {...props} title={`${LABEL_TITLE[l]}. ${props.title}`}>
                   <Icon className="size-3.5" aria-hidden="true" /> {LABEL_TEXT[l]}
                 </Link>
               );
             })}
           </div>
         </div>
+        <p className="text-xs text-zinc-500">Tik één keer om alleen die te zien, nog een keer om ze juist te verbergen.</p>
       </FilterPanel>
 
       {isFiltered(filter) && (

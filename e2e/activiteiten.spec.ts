@@ -45,6 +45,27 @@ test.describe("activiteiten bladeren", () => {
     await expect(page.getByTestId("activity-stats")).toHaveCount(1);
   });
 
+  test("nog een keer tikken verbergt juist, derde keer zet uit", async ({ page }) => {
+    await openFilters(page);
+    const filters = page.getByRole("region", { name: "Filters" });
+    await filters.getByRole("link", { name: "Hardlopen", exact: true }).click();
+    await expect(page).toHaveURL(/sport=run/);
+    await expect(page.getByTestId("activity-stats")).toHaveCount(1);
+    // "Deze week" blijft staan, ook met een filter (anders verspringt de pagina).
+    await expect(page.getByRole("heading", { name: "Deze week" })).toBeVisible();
+
+    await filters.getByRole("link", { name: "Hardlopen", exact: true }).click();
+    await expect(page).toHaveURL(/zonder-sport=run/);
+    await expect(page.getByTestId("activity-stats")).toHaveCount(2);
+    await expect(page.getByText("Loopband")).toHaveCount(0);
+    await expect(filters.getByRole("link", { name: "Hardlopen (verborgen)" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Deze week" })).toBeVisible();
+
+    await filters.getByRole("link", { name: "Hardlopen (verborgen)" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId("activity-stats")).toHaveCount(3);
+  });
+
   test("zoeken op naam", async ({ page }) => {
     await page.getByRole("searchbox", { name: "Zoek op naam" }).fill("roeien");
     await page.getByRole("searchbox", { name: "Zoek op naam" }).press("Enter");

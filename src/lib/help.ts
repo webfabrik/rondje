@@ -68,3 +68,11 @@ export function addHeadingIds(html: string): string {
     return `<h${level} id="${id}" class="scroll-mt-20">${inner}</h${level}>`;
   });
 }
+
+/**
+ * Zet elke tabel in een eigen scrollvak. Een tabel met `display: block` zelf laten scrollen lekt op mobiel
+ * toch breedte naar de pagina (horizontale scrollbalk); een gewone div als scrollvak doet dat niet.
+ */
+export function wrapTables(html: string): string {
+  return html.replace(/<table>([\s\S]*?)<\/table>/g, '<div class="help-table"><table>$1</table></div>');
+}

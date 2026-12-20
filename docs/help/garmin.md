@@ -18,8 +18,9 @@ zelf een persoonlijke API-sleutel in Garmin Connect en plak je die in Rondje. Da
 3. Kopieer de sleutel (je ziet hem maar één keer) en plak hem in Rondje bij
    [Instellingen → Koppelingen](/instellingen#koppelingen).
 
-Binnen 10 minuten komen je activiteiten van de **laatste 90 dagen** binnen. Wil je niet wachten, druk dan op
-**Nu ophalen** bij Activiteiten.
+Binnen 10 minuten komen je activiteiten van de **laatste 90 dagen** binnen. Wil je niet wachten, tik dan op het
+**ophaal-icoon** (twee draaiende pijlen) rechtsboven, of op **Nu ophalen** bij Synchroniseren op de pagina **Jij**.
+Daar zie je ook wanneer er voor het laatst is opgehaald.
 
 > **Deel je sleutel met niemand**, ook niet in een chat of e-mail. Met de sleutel kan iemand al je Garmin-data
 > lezen. Heb je hem toch ergens geplakt? Verwijder hem in Garmin Connect, maak een nieuwe en plak die in Rondje.
@@ -70,6 +71,8 @@ bij Garmin. Zulke activiteiten kunnen eenmalig uit Strava worden overgezet. Ze k
 - Er is (nog) geen vaste Strava-koppeling: nieuwe activiteiten komen via Garmin binnen.
 
 ## Wanneer druk je op Nu ophalen?
+
+Het ophaal-icoon staat rechtsboven (op de computer naast het logo); dezelfde knop staat bij **Jij → Synchroniseren**.
 
 Alleen als je niet tot de volgende automatische sync (hooguit 10 minuten) wilt wachten:
 
