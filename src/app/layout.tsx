@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { APP_NAME, APP_TAGLINE } from "@/config";
+import { APP_NAME, APP_TAGLINE, SITE_URL } from "@/config";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: APP_TAGLINE,
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },

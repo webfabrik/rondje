@@ -34,6 +34,8 @@ function makeUser(id, email, name, role) {
       max_heart_rate: 190,
       resting_heart_rate: 50,
       hr_zones: null,
+      share_fields: null,
+      share_hide_ends: false,
       created_at: "2026-01-01T00:00:00Z",
     },
   };
@@ -59,6 +61,54 @@ const ACTIVITIES = [
   route_preview: null,
   ...a,
 }));
+
+// Activiteit met GPS voor de detailpagina en de deelknop (id moet een uuid zijn).
+export const DETAIL_ID = "00000000-0000-4000-8000-0000000000a1";
+const DETAIL = {
+  ...ACTIVITIES[0],
+  id: DETAIL_ID,
+  name: "Rondje Noordwijk",
+  elevation_loss_m: 150,
+  avg_speed_mps: 7.9,
+  max_speed_mps: 13.1,
+  normalized_power_w: null,
+  max_heart_rate: 171,
+  avg_heart_rate: 142,
+  avg_cadence: 86,
+  avg_power_w: null,
+  calories: 1210,
+  raw_file_path: null,
+};
+
+// Openbare deellink: "e2e-deel-token" bestaat, al het andere niet.
+export const SHARE_TOKEN = "e2e-deel-token";
+function sharedStreams(n = 600) {
+  const time_s = [], lat = [], lng = [], altitude_m = [], distance_m = [], heart_rate = [], speed_mps = [];
+  let d = 0;
+  for (let i = 0; i < n; i++) {
+    const t = (i / (n - 1)) * Math.PI * 2;
+    lat.push(52.24 + 0.06 * Math.sin(t) + 0.01 * Math.sin(5 * t));
+    lng.push(4.44 + 0.1 * Math.cos(t) * (1 + 0.25 * Math.sin(3 * t)));
+    altitude_m.push(8 + 18 * Math.sin(2 * t) ** 2);
+    if (i) d += 75160 / (n - 1);
+    distance_m.push(d);
+    time_s.push(i * 16);
+    heart_rate.push(Math.round(135 + 15 * Math.sin(4 * t)));
+    speed_mps.push(7.9 + Math.sin(7 * t));
+  }
+  return { time_s, lat, lng, altitude_m, distance_m, heart_rate, speed_mps, cadence: null, power_w: null, temperature_c: null };
+}
+const SHARED = {
+  token: SHARE_TOKEN,
+  owner_name: "Lijst Renner",
+  units: "metric",
+  fields: ["map", "start_time", "speed", "elevation", "heart_rate", "power", "cadence", "calories", "temperature", "charts", "splits"],
+  hide_ends: false,
+  max_heart_rate: 190,
+  hr_zones: null,
+  activity: Object.fromEntries(Object.entries(DETAIL).filter(([k]) => !["id", "route_preview", "raw_file_path"].includes(k))),
+  streams: sharedStreams(),
+};
 
 const b64url = (obj) => Buffer.from(JSON.stringify(obj)).toString("base64url");
 
@@ -204,18 +254,30 @@ const server = http.createServer(async (req, res) => {
     ]);
   }
 
+  // --- Openbare deellink (ook zonder ingelogde gebruiker) ---
+  if (path === "/rest/v1/rpc/get_shared_activity") {
+    const body = await readBody(req);
+    return send(res, 200, body.p_token === SHARE_TOKEN ? SHARED : null);
+  }
+
   // --- REST (PostgREST) ---
   if (path.startsWith("/rest/v1/")) {
     const table = path.slice("/rest/v1/".length);
     const wantsObject = (req.headers.accept ?? "").includes("vnd.pgrst.object");
     if (req.method !== "GET" && req.method !== "HEAD") {
-      await readBody(req);
+      const body = await readBody(req);
+      if (table === "activity_shares" && req.method === "POST") {
+        return send(res, 201, { token: SHARE_TOKEN, activity_id: body.activity_id, created_at: "2026-12-20T12:00:00Z" });
+      }
       return send(res, wantsObject ? 200 : 201, wantsObject ? { id: "00000000-0000-4000-8000-0000000000aa" } : []);
     }
     const me = whoami(req);
     const listQuery = url.searchParams.get("order")?.startsWith("start_time") && !url.searchParams.has("id");
+    const detailQuery = url.searchParams.get("id") === `eq.${DETAIL_ID}`;
     const rows =
-      table === "profiles"
+      table === "activities" && detailQuery && me === USERS[LIST_USER.email]
+        ? [DETAIL]
+        : table === "profiles"
         ? me ? [me.profile] : []
         : table === "activities" && me === USERS[LIST_USER.email] && listQuery
           ? ACTIVITIES

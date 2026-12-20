@@ -47,7 +47,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 
 - **Geen service-role-sleutel in Vercel.** Acties die die sleutel nodig hebben lopen via een Edge Function
   die zelf controleert wie er belt (JWT → `profiles.role`).
-- **Datatoegang** staat in `src/lib/*-api.ts` (`api.ts`, `profile-api.ts`, `training-api.ts`, `planner-api.ts`, `insights-api.ts`).
+- **Datatoegang** staat in `src/lib/*-api.ts` (`api.ts`, `profile-api.ts`, `training-api.ts`, `planner-api.ts`, `insights-api.ts`, `share-api.ts`).
   Elke functie krijgt een Supabase-client als parameter, zodat de latere Expo/Android-app dezelfde code gebruikt.
 - **Pure logica** (geen React, geen Supabase) staat los en heeft tests in `tests/`:
   `src/lib/stats.ts` (splits, zones, beste prestaties), `format.ts`, `gpx.ts`, `routing.ts`, `training.ts`,
@@ -67,6 +67,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | `providers`, `connections` | Bronnen en koppelingen per gebruiker; sleutel en bewaard bearer-token in Vault (`save_provider_key`, `save_connection_token`); `error_kind`/`error_count` voor foutmeldingen |
 | `activities`, `activity_streams` | Eigen activiteitenformaat + tijdreeksen (GPS, hoogte, hartslag, snelheid, cadans, vermogen, temperatuur). `activities.route_preview` = SVG-lijntje voor de lijst (trigger) |
 | `sync_runs` | Logboek van synchronisaties |
+| `activity_shares` | Openbare deellinks (token per activiteit). Anon leest alleen via `get_shared_activity(token)`, die `profiles.share_fields`/`share_hide_ends` in de database toepast (ADR 0017) |
 | `routes` (+ view `routes_geojson`) | Opgeslagen/geplande routes (PostGIS) |
 | `training_plans`, `planned_workouts` | Trainingsplannen |
 | `activity_bests` | Beste tijd per afstand / hoogste vermogen per duur, per activiteit. Trigger op `activity_streams` rekent ze uit bij elke sync (zelfde logica als `stats.ts`) |
@@ -106,7 +107,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
   Nieuwe router = nieuw bestand in `src/lib/routers/` dat een `LegRouter` exporteert; koppelen in
   `getCache()` van `RouteEditor.tsx`. Geen Vercel-functies voor routing (Hobby-limieten).
 - Layout: route groups. `src/app/(app)/` = pagina's met app-schil (`(app)/layout.tsx` → `AppShell`),
-  `src/app/(kaal)/` = zonder schil (login, welkom). `.rondje-fullbleed` op een wrapper = schermvullende pagina
+  `src/app/(kaal)/` = zonder schil (login, welkom), `src/app/(publiek)/` = openbaar zonder login (deellinks; pad staat in `PUBLIC_PATHS` van `src/proxy.ts`). `.rondje-fullbleed` op een wrapper = schermvullende pagina
   (kaart-editor), vast gepositioneerd tussen de navigatie. **Geen `:has()`-CSS die de layout stuurt:** met
   `cacheComponents` houdt Next eerder bezochte pagina's verborgen in de DOM (React Activity), dus zo'n regel blijft hangen.
 - Inloggen is een Server Action (`(kaal)/login/actions.ts`); uitloggen en `/welkom` doen een volledige paginalading.
@@ -123,5 +124,6 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 ## Pagina's
 
 `/` activiteiten (met routelijntje en highlights) · `/inzichten` totalen, trend, vorm, records, mijlpalen · `/activiteit/[id]` detail (kaart gekoppeld aan grafieken, splits, zones, beste prestaties) ·
+`/deel/[token]` openbare deelpagina (zonder login, + `kaartje?formaat=` PNG en `opengraph-image`) ·
 `/routes`, `/routes/[id]`, `/routes/plannen` · `/trainingsplan` · `/jij` (mobiele verzamelpagina) · `/instellingen` (profiel, eenheden, hartslag,
 koppelingen, account) · `/help`, `/help/[onderwerp]` · `/beheer` (alleen admins) · `/login`, `/welkom`, `/auth/confirm` (knop die een eenmalige link verzilvert).

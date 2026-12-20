@@ -13,10 +13,14 @@ export interface Profile {
   max_heart_rate: number | null;
   resting_heart_rate: number | null;
   hr_zones: number[] | null;
+  /** Wat een deellink toont (zie src/lib/share.ts); null = alles. */
+  share_fields: string[] | null;
+  /** Op deellinks start en finish (200 m) verbergen. */
+  share_hide_ends: boolean;
   created_at: string;
 }
 
-const PROFILE_COLS = "id, email, display_name, role, units, max_heart_rate, resting_heart_rate, hr_zones, created_at";
+const PROFILE_COLS = "id, email, display_name, role, units, max_heart_rate, resting_heart_rate, hr_zones, share_fields, share_hide_ends, created_at";
 
 /** Profiel van de ingelogde gebruiker (null als niet ingelogd). */
 export async function getMyProfile(db: SupabaseClient) {
@@ -29,7 +33,7 @@ export async function getMyProfile(db: SupabaseClient) {
 }
 
 export type ProfileUpdate = Partial<
-  Pick<Profile, "display_name" | "units" | "max_heart_rate" | "resting_heart_rate" | "hr_zones">
+  Pick<Profile, "display_name" | "units" | "max_heart_rate" | "resting_heart_rate" | "hr_zones" | "share_fields" | "share_hide_ends">
 >;
 
 export async function updateMyProfile(db: SupabaseClient, id: string, patch: ProfileUpdate) {

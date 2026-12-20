@@ -33,3 +33,4 @@ een keuze niet opnieuw uit te zoeken, en weet iedereen (ook een AI-assistent) wa
 | [0014](0014-statistieken-in-de-database.md) | Statistieken: beste prestaties bij sync (trigger), records en totalen in views | Geaccepteerd |
 | [0015](0015-garmin-sync-in-us-east-1.md) | Garmin-sync draait in Supabase-regio us-east-1 (EU kreeg 500's van Garmin) | Geaccepteerd |
 | [0016](0016-volledige-geschiedenis-zonder-fit.md) | Volledige Garmin-geschiedenis in batches, zonder oude .FIT-bestanden | Geaccepteerd |
+| [0017](0017-openbare-deellinks.md) | Openbare deellinks met geheim token; de database filtert wat gedeeld wordt | Geaccepteerd |
