@@ -333,6 +333,14 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, body.p_token === SHARE_TOKEN ? SHARED : null);
   }
 
+  // Activiteit verwijderen: geeft het pad van het .FIT-bestand terug (hier geen).
+  if (path === "/rest/v1/rpc/delete_activity") {
+    const body = await readBody(req);
+    return body.p_id === DETAIL_ID && whoami(req) === USERS[LIST_USER.email]
+      ? send(res, 200, null)
+      : send(res, 404, { code: "P0002", message: "Activiteit niet gevonden" });
+  }
+
   // --- REST (PostgREST) ---
   if (path.startsWith("/rest/v1/")) {
     const table = path.slice("/rest/v1/".length);

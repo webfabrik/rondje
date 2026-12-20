@@ -136,6 +136,17 @@ export async function setActivityLabels(
   if (error) throw error;
 }
 
+/**
+ * Verwijdert een activiteit voorgoed. De database onthoudt de bron-id (excluded_activities),
+ * zodat de sync hem nooit opnieuw importeert. Het originele bestand gaat ook weg.
+ */
+export async function deleteActivity(db: SupabaseClient, id: string) {
+  const { data: rawPath, error } = await db.rpc("delete_activity", { p_id: id });
+  if (error) throw error;
+  // Opruimen van het .FIT-bestand mag mislukken: de activiteit zelf is al weg.
+  if (typeof rawPath === "string" && rawPath) await db.storage.from("activity-files").remove([rawPath]).catch(() => {});
+}
+
 /** Hoe vaak je een rondje (route_group) hebt gedaan. */
 export async function courseCount(db: SupabaseClient, group: string) {
   const { count, error } = await db.from("activities").select("id", { count: "exact", head: true }).eq("route_group", group);

@@ -17,6 +17,7 @@ import { Loading } from "@/components/ui/PageHeader";
 import { ActivityAnalysis } from "@/components/activity/ActivityAnalysis";
 import { DetailStats, HeadlineStats, Zones, subSport } from "@/components/activity/ActivityStats";
 import { ShareButton } from "@/components/activity/ShareButton";
+import { DeleteActivityButton } from "@/components/activity/DeleteActivityButton";
 import { RouteView } from "@/components/route-editor/RouteView";
 import { isPlanProfile } from "@/lib/routing";
 
@@ -122,6 +123,10 @@ async function Activity({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {sum.zones && <Zones sum={sum} />}
+
+      <div className="flex justify-end border-t border-zinc-200 pt-3">
+        <DeleteActivityButton activityId={a.id} title={a.name ?? SPORT_LABEL[a.sport]} />
+      </div>
     </div>
   );
 }

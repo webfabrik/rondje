@@ -54,6 +54,15 @@ Heb je in Garmin Connect een activiteit als wedstrijd, evenement of favoriet gem
 dat over bij nieuwe activiteiten. Wat je in Rondje aanpast, wint: Rondje zet een label dat je hebt
 weggehaald niet opnieuw terug.
 
+## Een activiteit verwijderen
+
+Fietscomputer laten aanstaan in de auto of op de boot? Open de activiteit en kies helemaal onderaan
+**Activiteit verwijderen**. Na bevestigen is hij weg, met kaart, grafieken, records en een eventuele
+deellink. Je totalen, records en mijlpalen rekenen meteen zonder hem.
+
+Rondje onthoudt dat je hem verwijderd hebt: de Garmin-sync (en het ophalen van je oude geschiedenis) haalt
+hem **nooit meer opnieuw op**, ook al staat hij nog in Garmin Connect. Verwijderen kun je niet ongedaan maken.
+
 ## Vaker gedaan: hoe weet Rondje dat?
 
 Rondje vergelijkt de GPS-lijn van elke activiteit met je andere activiteiten van dezelfde sport. Twee
@@ -78,3 +87,7 @@ Activiteiten zonder GPS (loopband, zwembad, binnen) doen hier niet aan mee.
 - URL-parameters en filters: `src/lib/activity-filter.ts` (`?sport=&afstand=&toon=&q=&rondje=&tot=jjjj-mm`, verbergen met `zonder-sport=`, `zonder-afstand=` en `zonder=`).
 - UI: `src/components/activities/` (`FilterBar`, `Timeline`, `ActivityFeed`), labels zetten:
   `components/activity/ActivityLabels.tsx`.
+- Verwijderen: `delete_activity(p_id)` (security definer, alleen eigen activiteit) legt de bron-id vast in
+  `excluded_activities` en verwijdert de rij; de site ruimt daarna het .FIT-bestand op. De connectors slaan
+  uitgesloten bron-id's over via `knownSourceIds()` in `supabase/functions/_shared/store.ts`. Er is geen directe
+  delete-policy op `activities` meer. Besluit: [ADR 0021](../adr/0021-activiteit-verwijderen-blijft-weg.md).
