@@ -1,8 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "@/lib/auth-links";
 
 // /deel/<token>: openbare deellinks van activiteiten (zie docs/adr/0018-openbare-deellinks.md).
-const PUBLIC_PATHS = ["/login", "/auth", "/deel/"];
+// /manifest.webmanifest: de browser haalt het app-manifest op zonder sessiecookies.
+const PUBLIC_PATHS = ["/login", "/auth", "/deel/", "/manifest.webmanifest"];
 
 export async function proxy(request: NextRequest) {
   // Bevestigingslinks uit e-mails kunnen op elke pagina met ?code= landen.
@@ -37,6 +39,14 @@ export async function proxy(request: NextRequest) {
     const target = request.nextUrl.pathname + request.nextUrl.search;
     if (target !== "/" && request.method === "GET") url.searchParams.set("next", target);
     return NextResponse.redirect(url);
+  }
+  // Al ingelogd (sessie net eventueel ververst)? Dan niet nog eens het inlogscherm tonen,
+  // bv. als de app op je telefoon op /login opent. Cookies uit de verversing gaan mee.
+  if (data?.claims && request.nextUrl.pathname === "/login" && request.method === "GET") {
+    const url = new URL(safeNext(request.nextUrl.searchParams.get("next")), request.url);
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
   }
   return response;
 }
