@@ -5,7 +5,27 @@ import type { ActivityDetail } from "@/lib/api";
 import type { ActivitySummary } from "@/lib/activity-view";
 import { distanceUnit, distanceValue, duration, durationShort, elevation, pace, speed, usesPace, type Units } from "@/lib/format";
 
+/** Nederlandse namen voor de bekendste subsporten (Garmin-waarden en handmatige soorten). */
+const SUB_SPORT_LABEL: Record<string, string> = {
+  treadmill_running: "Loopband",
+  street_running: "Straat",
+  trail_running: "Trail",
+  road_biking: "Racefiets",
+  gravel_cycling: "Gravel",
+  gravelCycling: "Gravel",
+  mountain_biking: "Mountainbike",
+  indoor_cycling: "Binnen fietsen",
+  lap_swimming: "Zwembad",
+  strengthTraining: "Krachttraining",
+  cardioTraining: "Cardio",
+  elliptical: "Crosstrainer",
+  indoorRowing: "Roeien binnen",
+  yoga: "Yoga",
+  workout: "Training",
+};
+
 export function subSport(v: string) {
+  if (SUB_SPORT_LABEL[v]) return SUB_SPORT_LABEL[v];
   const t = v.replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " ").toLowerCase();
   return t.charAt(0).toUpperCase() + t.slice(1);
 }

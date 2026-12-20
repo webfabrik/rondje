@@ -135,7 +135,7 @@ export function durationShort(s?: number | null): string {
 }
 
 /** Naam van de bron van een activiteit (providers.id), zoals de site die toont. */
-const PROVIDER_LABEL: Record<string, string> = { garmin: "Garmin", strava: "Strava" };
+const PROVIDER_LABEL: Record<string, string> = { garmin: "Garmin", strava: "Strava", manual: "Handmatig" };
 
 export function providerLabel(id: string): string {
   return PROVIDER_LABEL[id] ?? id;
