@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { activityMonths, getConnections, searchActivities, type ActivityListItem, type Connection } from "@/lib/api";
 import { getMyProfile } from "@/lib/profile-api";
 import { dateTime, distanceUnit, distanceValue, durationShort, elevation, type Units } from "@/lib/format";
-import { SyncButton } from "@/components/SyncButton";
 import { ActivityFeed } from "@/components/activities/ActivityFeed";
 import { FilterBar } from "@/components/activities/FilterBar";
 import { Timeline } from "@/components/activities/Timeline";
@@ -37,17 +36,21 @@ async function Activities({ searchParams }: { searchParams: Promise<Record<strin
   const month = parseMonth(typeof sp.tot === "string" ? sp.tot : undefined);
   const rpc = filterToRpc(filter);
   const db = await createClient();
-  const [activities, months, connections, profile] = await Promise.all([
+  const filtered = isFiltered(filter);
+  const [activities, months, connections, profile, newest] = await Promise.all([
     searchActivities(db, rpc, { before: month ? monthEnd(month) : undefined, limit: PAGE_SIZE }),
     activityMonths(db, rpc),
     getConnections(db),
     getMyProfile(db),
+    // "Deze week" blijft altijd staan (ook met filters of na een sprong), anders verspringt de pagina.
+    // Dan halen we de nieuwste activiteiten apart op, zonder filter.
+    filtered || month ? searchActivities(db, {}, { limit: 50 }) : null,
   ]);
   const units = profile?.units ?? "metric";
+  const latest = newest ?? activities;
   const highlights = groupHighlights(await highlightsFor(db, activities.map((a) => a.id)));
   const chips = Object.fromEntries(activities.map((a) => [a.id, highlightChips(highlights.get(a.id) ?? [], units)]));
   const garmin = connections.find((c) => c.provider_id === "garmin");
-  const filtered = isFiltered(filter);
   const total = months.reduce((s, m) => s + m.activities, 0);
   const timeline = buildTimeline(months);
   // Na een sprong: zijn er nieuwere activiteiten dan de gekozen maand?
@@ -55,11 +58,8 @@ async function Activities({ searchParams }: { searchParams: Promise<Record<strin
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Activiteiten"
-        subtitle={garmin?.last_synced_at ? `Garmin opgehaald ${dateTime(garmin.last_synced_at)} · automatisch elke 10 minuten` : undefined}
-        actions={garmin && <SyncButton />}
-      />
+      {/* Ophalen staat als icoon in de kopbalk en, met de laatste stand, op de Jij-pagina. */}
+      <PageHeader title="Activiteiten" />
 
       {!garmin && (
         <div className="card flex flex-col gap-3 border-brand-200 bg-brand-50/60 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -74,7 +74,7 @@ async function Activities({ searchParams }: { searchParams: Promise<Record<strin
       )}
       {garmin?.last_error && <SyncProblem garmin={garmin} />}
 
-      {!filtered && !month && activities.length > 0 && <WeekSummary activities={activities} units={units} />}
+      {latest.length > 0 && <WeekSummary activities={latest} units={units} />}
 
       {total === 0 && !filtered ? (
         <EmptyState icon={<ActivityIcon className="size-10" />} title="Nog geen activiteiten">

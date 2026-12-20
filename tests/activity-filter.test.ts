@@ -1,7 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  activeFilterCount,
   buildTimeline,
+  cycleKm,
+  cycleLabel,
+  cycleSport,
+  kmState,
+  labelState,
+  sportState,
+  type ActivityFilter,
   distanceLabel,
   filterHref,
   filterToRpc,
@@ -88,4 +96,44 @@ test("buildTimeline: jaren nieuwste eerst, alle twaalf maanden", () => {
   assert.equal(t[1].months[5].key, "2017-06");
   assert.equal(t[1].months[5].activities, 2);
   assert.equal(t[1].months[4].activities, 0);
+});
+
+test("filterknop gaat rond: alleen → verbergen → uit", () => {
+  const leeg: ActivityFilter = { labels: [] };
+  const vak: [number, number] = [50, 100];
+  const alleen = cycleKm(leeg, vak);
+  assert.equal(kmState(alleen, vak), "alleen");
+  assert.equal(filterHref(alleen), "/?afstand=50-100");
+  const zonder = cycleKm(alleen, vak);
+  assert.equal(kmState(zonder, vak), "zonder");
+  assert.equal(filterHref(zonder), "/?zonder-afstand=50-100");
+  assert.deepEqual(filterToRpc(zonder), { not_min_m: 50000, not_max_m: 100000 });
+  assert.equal(kmState(cycleKm(zonder, vak), vak), null);
+  assert.equal(isFiltered(cycleKm(zonder, vak)), false);
+
+  // Onderste vak verbergen: alles korter dan 25 km weg.
+  assert.deepEqual(filterToRpc(cycleKm(cycleKm(leeg, [0, 25]), [0, 25])), { not_min_m: 0, not_max_m: 25000 });
+
+  const run = cycleSport(cycleSport(leeg, "run"), "run");
+  assert.deepEqual(run, { ...leeg, sport: undefined, notSport: "run", minKm: undefined, maxKm: undefined, notMinKm: undefined, notMaxKm: undefined });
+  assert.equal(sportState(run, "run"), "zonder");
+  assert.equal(filterToRpc(run).not_sport, "run");
+  // Een andere sport kiezen vervangt het verbergen.
+  assert.equal(sportState(cycleSport(run, "ride"), "run"), null);
+
+  const fav = cycleLabel(cycleLabel(leeg, "favoriet"), "favoriet");
+  assert.equal(labelState(fav, "favoriet"), "zonder");
+  assert.deepEqual(fav.labels, []);
+  assert.equal(filterHref(fav), "/?zonder=favoriet");
+  assert.deepEqual(cycleLabel(fav, "favoriet"), leeg);
+  assert.equal(filterToRpc({ labels: [], notLabels: ["wedstrijd", "evenement"] }).not_event, "any");
+  assert.equal(activeFilterCount({ labels: ["record"], notLabels: ["favoriet"], notSport: "walk" }), 3);
+});
+
+test("parseFilter leest verbergen en laat 'alleen' winnen", () => {
+  const f = parseFilter(new URLSearchParams("zonder-sport=walk&zonder-afstand=150-&zonder=record,onzin"));
+  assert.deepEqual(f, { labels: [], notSport: "walk", notMinKm: 150, notLabels: ["record"] });
+  assert.deepEqual(parseFilter({ sport: "run", "zonder-sport": "run" }), { labels: [], sport: "run" });
+  assert.deepEqual(parseFilter({ toon: "record", zonder: "record" }), { labels: ["record"] });
+  assert.equal(filterHref(f), "/?zonder-sport=walk&zonder-afstand=150-&zonder=record");
 });

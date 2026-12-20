@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { addHeadingIds, headingId, parseHelpDoc, slugFromFile, sortHelp } from "../src/lib/help.ts";
+import { addHeadingIds, headingId, parseHelpDoc, slugFromFile, sortHelp, wrapTables } from "../src/lib/help.ts";
 
 test("parseHelpDoc leest kopblok en haalt de titel weg", () => {
   const d = parseHelpDoc("x", "---\ntitle: Garmin\ndescription: Koppelen\norder: 10\n---\n\n# Garmin\n\nTekst");
@@ -41,4 +41,11 @@ test("elk help-bestand heeft een titel en beschrijving", () => {
     const d = parseHelpDoc(slugFromFile(f), readFileSync(new URL(f, dir), "utf8"));
     assert.ok(d.title && d.description, `${f} mist title of description`);
   }
+});
+
+test("wrapTables zet tabellen in een scrollvak", () => {
+  assert.equal(
+    wrapTables("<p>a</p><table>\n<tr><td>x</td></tr></table><table><tr><td>y</td></tr></table>"),
+    '<p>a</p><div class="help-table"><table>\n<tr><td>x</td></tr></table></div><div class="help-table"><table><tr><td>y</td></tr></table></div>',
+  );
 });

@@ -4,6 +4,7 @@ import { MapPinned } from "lucide-react";
 import { Logo } from "./Logo";
 import { NavList, NavListStatic } from "./NavList";
 import { AccountNav } from "./AccountNav";
+import { SyncAction } from "./SyncAction";
 
 /**
  * Vaste app-schil: zijbalk op desktop, kopbalk + tabbalk onderin op mobiel.
@@ -13,8 +14,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-w)] flex-col border-r border-zinc-200/70 bg-white px-3 py-5 md:flex">
-        <div className="px-2 pb-6">
+        <div className="flex items-center justify-between gap-2 pb-6 pl-2">
           <Logo />
+          <SyncAction />
         </div>
         <nav className="flex flex-col gap-0.5" aria-label="Hoofdmenu">
           <Suspense fallback={<NavListStatic set="main" variant="sidebar" />}>
@@ -28,9 +30,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <header className="sticky top-0 z-30 flex h-[var(--nav-h)] items-center justify-between border-b border-zinc-200/70 bg-white/85 px-4 backdrop-blur-lg md:hidden">
         <Logo />
-        <Link href="/routes/plannen" className="btn btn-ghost btn-sm" aria-label="Route plannen">
-          <MapPinned className="size-5" />
-        </Link>
+        <div className="flex items-center gap-1">
+          <SyncAction />
+          <Link href="/routes/plannen" className="btn btn-ghost btn-sm" aria-label="Route plannen" title="Route plannen">
+            <MapPinned className="size-5" />
+          </Link>
+        </div>
       </header>
 
       <div className="min-h-dvh pb-[var(--tabbar-h)] md:pl-[var(--sidebar-w)]">

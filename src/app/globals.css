@@ -126,7 +126,7 @@ body {
 /* Help-teksten (markdown uit docs/help), zie src/app/(app)/help */
 @layer components {
   .help-prose {
-    @apply text-[15px] leading-relaxed text-zinc-700;
+    @apply min-w-0 text-[15px] leading-relaxed break-words text-zinc-700;
   }
   .help-prose > * + * {
     @apply mt-4;
@@ -161,8 +161,12 @@ body {
   .help-prose blockquote {
     @apply rounded-xl border border-brand-200 bg-brand-50/60 px-4 py-3 text-zinc-800;
   }
+  /* Brede tabellen scrollen binnen hun eigen vak (wrapTables in src/lib/help.ts), niet de hele pagina. */
+  .help-prose .help-table {
+    @apply max-w-full overflow-x-auto;
+  }
   .help-prose table {
-    @apply block w-full overflow-x-auto text-sm;
+    @apply w-full text-sm;
   }
   .help-prose th {
     @apply border-b border-zinc-200 px-3 py-2 text-left font-semibold whitespace-nowrap text-zinc-900;
