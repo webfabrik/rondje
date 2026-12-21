@@ -1,6 +1,6 @@
 # 0023. Inloggen met Google naast wachtwoord, alleen voor genodigden
 
-- Status: Geaccepteerd
+- Status: Vervangen door [0024](0024-inloggen-met-maillink.md)
 - Datum: 2026-12-21
 
 ## Context

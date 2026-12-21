@@ -3,9 +3,7 @@ import type { Metadata } from "next";
 import { APP_TAGLINE } from "@/config";
 import { Logo } from "@/components/nav/Logo";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { faultText } from "@/lib/auth-errors";
 import { safeNext } from "@/lib/auth-links";
-import { googleLoginEnabled } from "@/lib/auth-providers";
 
 export const metadata: Metadata = { title: "Inloggen" };
 
@@ -32,5 +30,5 @@ export default function LoginPage(props: PageProps<"/login">) {
 async function Form({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  return <LoginForm next={safeNext(one(sp.next))} notice={faultText(one(sp.fout))} google={await googleLoginEnabled()} />;
+  return <LoginForm next={safeNext(one(sp.next))} linkError={one(sp.fout) === "link"} />;
 }

@@ -39,4 +39,5 @@ een keuze niet opnieuw uit te zoeken, en weet iedereen (ook een AI-assistent) wa
 | [0020](0020-inzichten-cijfers-en-plekken.md) | Inzichten in tabs Fitheid, Cijfers, Plekken; plekken uit startpunten, namen uit activiteitnamen | Geaccepteerd |
 | [0021](0021-activiteit-verwijderen-blijft-weg.md) | Activiteit verwijderen via `delete_activity`, uitsluitlijst zodat de sync hem nooit opnieuw ophaalt | Geaccepteerd |
 | [0022](0022-kaarten-openfreemap.md) | Kaarten: vectorkaart van OpenFreeMap; het deelkaartje tekent zijn kaart zelf uit dezelfde tegels | Geaccepteerd |
-| [0023](0023-inloggen-met-google.md) | Inloggen met Google naast wachtwoord, alleen voor genodigden | Geaccepteerd |
+| [0023](0023-inloggen-met-google.md) | Inloggen met Google naast wachtwoord, alleen voor genodigden | Vervangen door [0024](0024-inloggen-met-maillink.md) |
+| [0024](0024-inloggen-met-maillink.md) | Inloggen met een link of code in de mail, zonder Google | Geaccepteerd |

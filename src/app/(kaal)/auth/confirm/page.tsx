@@ -6,7 +6,7 @@ import { Logo } from "@/components/nav/Logo";
 import { ConfirmLinkForm } from "@/components/auth/ConfirmLinkForm";
 import { LINK_TYPES, safeNext } from "@/lib/auth-links";
 
-export const metadata: Metadata = { title: "Account activeren", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Inloggen", robots: { index: false, follow: false } };
 
 /**
  * Landingspagina van een eenmalige link (/auth/confirm?token_hash=…&type=invite|magiclink|recovery).
@@ -47,5 +47,5 @@ async function Confirm({ searchParams }: { searchParams: Promise<Record<string, 
       </div>
     );
   }
-  return <ConfirmLinkForm tokenHash={tokenHash} type={type} next={safeNext(one(sp.next), "/welkom")} />;
+  return <ConfirmLinkForm tokenHash={tokenHash} type={type} next={safeNext(one(sp.next))} />;
 }

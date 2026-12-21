@@ -38,7 +38,7 @@ function ShareLink({ link, email, kind, onClose }: { link: string; email?: strin
   const text =
     kind === "invite"
       ? `Je bent uitgenodigd voor ${APP_NAME}! Open deze link en druk op "Account activeren": ${link}`
-      : `Hier is je link om in te loggen bij ${APP_NAME} en een nieuw wachtwoord te kiezen: ${link}`;
+      : `Hier is je link om in te loggen bij ${APP_NAME}: ${link}`;
   return (
     <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
       <div className="mb-2 flex items-start justify-between gap-2">
@@ -170,7 +170,7 @@ export function UserActions({ user }: { user: { id: string; name: string; role: 
               setLink(r.link!);
             })
           }
-          title={user.pending ? "Nieuwe uitnodigingslink" : "Link om een nieuw wachtwoord te kiezen"}
+          title={user.pending ? "Nieuwe uitnodigingslink" : "Eenmalige link om in te loggen"}
         >
           <KeyRound className="size-3.5" /> {user.pending ? "Nieuwe link" : "Inloglink"}
         </button>
