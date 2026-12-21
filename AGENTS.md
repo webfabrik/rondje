@@ -82,14 +82,14 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 
 ## Toegang en rollen
 
-- Rondje is **alleen op uitnodiging**. Registreren kan niet; `/login` heeft alleen inloggen en wachtwoord vergeten.
+- Rondje is **alleen op uitnodiging**. Registreren kan niet; `/login` heeft inloggen (wachtwoord, en Google als dat in Supabase aanstaat, ADR 0023) en wachtwoord vergeten. Dashboardinstellingen: `docs/inloggen-instellen.md`.
 - Een admin nodigt uit op `/beheer`. De functie `admin-users` maakt een eenmalige link
   (`/auth/confirm?token_hash=…&type=invite`) die de admin zelf deelt; daarna kiest de gebruiker op `/welkom`
   naam en wachtwoord. Zo hangt het niet af van Supabase-mailtemplates.
 - **`/auth/confirm` verifieert nooit bij een GET**: het is een pagina met een knop (Server Action `redeemLink`),
   want WhatsApp-previews en mailscanners openen links en maken eenmalige tokens anders op. Terugval: admin
   stelt een tijdelijk wachtwoord in (`set_password`). Zie `docs/help/account.md`.
-- `/auth/callback` wisselt `?code=` in (wachtwoord-vergeten-mail) en volgt `next`.
+- `/auth/callback` wisselt `?code=` in (Google en wachtwoord-vergeten-mail) en volgt `next`; fouten worden `/login?fout=…` (`src/lib/auth-errors.ts`).
 - De eerste gebruiker is automatisch admin. Er blijft altijd minstens één admin.
 
 ## Design en componenten

@@ -29,6 +29,14 @@ Melding *"Deze link is verlopen of al gebruikt"*? Dan kan de beheerder bij die g
   Geef het door; de gebruiker logt in met e-mailadres en dat wachtwoord en wijzigt het daarna bij
   **Instellingen → Account**.
 
+## Inloggen met Google
+
+Zie je op de inlogpagina **Doorgaan met Google**? Dan kun je zonder wachtwoord inloggen. Kies het Google-account met
+het e-mailadres waarop je bent uitgenodigd; een ander adres wordt geweigerd. Had je al een account met wachtwoord,
+dan kom je in datzelfde account uit en blijft je wachtwoord ook werken.
+
+Zie je de knop niet, dan staat inloggen met Google nog niet aan.
+
 ## Wachtwoord vergeten
 
 Kies op de inlogpagina **Wachtwoord vergeten?** en vul je e-mailadres in. Je krijgt een mail met een link
@@ -58,11 +66,12 @@ krijg je het nieuwe icoon en start de app op je activiteiten in plaats van op he
   (`actions.ts` ernaast) doet `verifyOtp({ token_hash, type })` pas bij de POST.
 - Links maken: Edge Function `admin-users` (`invite`, `login_link`, `set_password`). Die laatste zet het
   wachtwoord via `auth.admin.updateUserById` en bevestigt meteen het e-mailadres.
-- Wachtwoord vergeten: `resetPasswordForEmail` met `redirectTo` `/auth/callback?next=/welkom` (PKCE: werkt in
-  dezelfde browser). Betrouwbaarder is de Supabase-mailtemplate *Reset password* laten wijzen naar
-  `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/welkom`: dan gaat ook de
-  mail-link via de knop en werkt hij op elk apparaat. Zet daarvoor in Supabase ook de **Site URL** op
-  `https://rondje.webfabrik.nl`.
+- Wachtwoord vergeten: `resetPasswordForEmail`. De mail zelf (`supabase/templates/wachtwoord-vergeten.html`), de
+  mailserver en de **Site URL** stel je in Supabase in: zie `docs/inloggen-instellen.md`. Zonder die instellingen
+  komt de mail alleen aan bij leden van de Supabase-organisatie en wijst de link naar `localhost`.
+- **Google:** Server Action `loginWithGoogle` → Supabase → Google → `/auth/callback?via=google`. De knop verschijnt
+  vanzelf als Google in Supabase aanstaat (`src/lib/auth-providers.ts`, ADR 0023). De uitnodigingstrigger geldt ook hier.
+- **Foutmeldingen:** alle inlogfouten staan in het Nederlands in `src/lib/auth-errors.ts` (op foutcode van Supabase).
 - e2e: `e2e/uitnodiging.spec.ts` (preview-GET maakt de link niet ongeldig, eenmalig gebruik, herstellink).
 - **App-icoon:** `src/app/manifest.ts` (web-app-manifest, `start_url` `/`) en de iconen in `public/icons/`,
   `src/app/icon.svg`, `apple-icon.png` en `favicon.ico`. Opnieuw maken na een logowijziging:

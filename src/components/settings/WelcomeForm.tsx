@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { createClient } from "@/lib/supabase/client";
 import { getMyProfile, updateMyProfile } from "@/lib/profile-api";
 
@@ -45,14 +46,12 @@ export function WelcomeForm() {
       </div>
       <div>
         <label className="label" htmlFor="pw">Wachtwoord</label>
-        <input
+        <PasswordInput
           id="pw"
-          type="password"
           required
           minLength={8}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="input"
           autoComplete="new-password"
           placeholder="Minimaal 8 tekens"
         />

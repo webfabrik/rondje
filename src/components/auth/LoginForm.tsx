@@ -1,10 +1,13 @@
 "use client";
 import { useActionState, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { login, type LoginState } from "@/app/(kaal)/login/actions";
+import { login, loginWithGoogle, type LoginState } from "@/app/(kaal)/login/actions";
+import { GoogleButton } from "@/components/auth/GoogleButton";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import { resetErrorText } from "@/lib/auth-errors";
 
-/** Inlogformulier (Server Action) met een wisselknop naar "wachtwoord vergeten". */
-export function LoginForm({ next, linkError }: { next: string; linkError: boolean }) {
+/** Inlogformulier (Server Actions): Google als dat aanstaat, wachtwoord, en een wisselknop naar "wachtwoord vergeten". */
+export function LoginForm({ next, notice, google }: { next: string; notice: string | null; google: boolean }) {
   const [mode, setMode] = useState<"login" | "reset">("login");
   const [state, action, pending] = useActionState<LoginState, FormData>(login, { error: null });
   const [email, setEmail] = useState("");
@@ -20,7 +23,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
     });
     setResetMsg(
       error
-        ? { ok: false, text: "Versturen mislukt: " + error.message }
+        ? { ok: false, text: resetErrorText(error) }
         : { ok: true, text: "Als dit adres een account heeft, staat er nu een link in je mailbox." },
     );
     setResetBusy(false);
@@ -45,8 +48,21 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
   return (
     <div className="card p-6">
       <h1 className="mb-4 text-lg font-bold tracking-tight">{mode === "login" ? "Inloggen" : "Wachtwoord vergeten"}</h1>
-      {linkError && mode === "login" && !state.error && (
-        <p className="mb-3 text-sm text-red-700">Die link is verlopen of al gebruikt. Log in of vraag een nieuwe link aan.</p>
+      {notice && mode === "login" && !state.error && (
+        <p className="mb-3 text-sm text-red-700" role="alert">{notice}</p>
+      )}
+      {google && mode === "login" && (
+        <>
+          <form action={loginWithGoogle}>
+            <input type="hidden" name="next" value={next} />
+            <GoogleButton />
+          </form>
+          <div className="my-4 flex items-center gap-3 text-xs text-zinc-500">
+            <span className="h-px flex-1 bg-zinc-200" />
+            of met je wachtwoord
+            <span className="h-px flex-1 bg-zinc-200" />
+          </div>
+        </>
       )}
       {mode === "login" ? (
         <form action={action} className="flex flex-col gap-3">
@@ -54,12 +70,12 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
           {emailInput}
           <div>
             <label className="label" htmlFor="password">Wachtwoord</label>
-            <input id="password" name="password" type="password" required className="input" autoComplete="current-password" />
+            <PasswordInput id="password" name="password" required autoComplete="current-password" />
           </div>
           <button disabled={pending} className="btn btn-primary mt-1 py-2.5">
             {pending ? "Bezig…" : "Inloggen"}
           </button>
-          {state.error && <p className="text-sm text-red-700">{state.error}</p>}
+          {state.error && <p className="text-sm text-red-700" role="alert">{state.error}</p>}
         </form>
       ) : (
         <form onSubmit={reset} className="flex flex-col gap-3">
