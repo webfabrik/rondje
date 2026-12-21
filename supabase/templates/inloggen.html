@@ -1,0 +1,12 @@
+<!-- Supabase → Authentication → Emails: plak dit bij "Magic Link" én bij "Confirm signup". Onderwerp: Inloggen bij Rondje -->
+<div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; color: #18181b; font-size: 16px; line-height: 1.5">
+  <h1 style="font-size: 20px">Inloggen bij Rondje</h1>
+  <p>Druk op de knop om in te loggen.</p>
+  <p style="margin: 24px 0">
+    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
+       style="background: #18181b; color: #ffffff; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: bold">Inloggen</a>
+  </p>
+  <p>Of vul deze code in op de inlogpagina:</p>
+  <p style="font-size: 28px; font-weight: bold; letter-spacing: 4px; margin: 8px 0 24px">{{ .Token }}</p>
+  <p style="font-size: 14px; color: #71717a">De link en de code werken één keer en zijn beperkt geldig. Deel ze met niemand. Niet zelf aangevraagd? Dan hoef je niets te doen.</p>
+</div>

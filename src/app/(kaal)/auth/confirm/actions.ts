@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { afterLogin } from "@/lib/after-login";
 import { LINK_TYPES, safeNext } from "@/lib/auth-links";
 
 export type ConfirmState = { error: string | null };
@@ -22,8 +23,8 @@ export async function redeemLink(_prev: ConfirmState, form: FormData): Promise<C
   if (error) {
     return {
       error:
-        "Deze link is verlopen of al gebruikt. Vraag de beheerder om een nieuwe link, of kies op de inlogpagina voor 'Wachtwoord vergeten?'.",
+        "Deze link is verlopen of al gebruikt. Vraag op de inlogpagina een nieuwe aan.",
     };
   }
-  redirect(safeNext(String(form.get("next") ?? ""), "/welkom"));
+  redirect(await afterLogin(supabase, safeNext(String(form.get("next") ?? ""))));
 }

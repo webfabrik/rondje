@@ -10,6 +10,10 @@ export const TEST_USER = { email: "test@rondje.local", password: "geheim-wachtwo
 // Tweede gebruiker mét activiteiten (voor de lijst-layout); de eerste heeft er geen.
 export const LIST_USER = { email: "lijst@rondje.local", password: "geheim-wachtwoord" };
 
+// Nieuw en uitgenodigd: nog geen naam of koppeling, gaat na het inloggen langs /welkom.
+export const NEW_USER = { email: "nieuw@rondje.local" };
+const CODE = "123456"; // code uit de inlogmail
+
 // Eenmalige tokens voor /auth/confirm: "e2e-<type>-<iets unieks>". Elk werkt precies één keer.
 const USED_TOKENS = new Set();
 
@@ -22,7 +26,7 @@ function makeUser(id, email, name, role) {
       email,
       email_confirmed_at: "2026-01-01T00:00:00Z",
       app_metadata: { provider: "email" },
-      user_metadata: { full_name: name },
+      user_metadata: {},
       created_at: "2026-01-01T00:00:00Z",
     },
     profile: {
@@ -44,6 +48,7 @@ function makeUser(id, email, name, role) {
 const USERS = {
   [TEST_USER.email]: makeUser("00000000-0000-4000-8000-000000000001", TEST_USER.email, "Test Renner", "admin"),
   [LIST_USER.email]: makeUser("00000000-0000-4000-8000-000000000002", LIST_USER.email, "Lijst Renner", "member"),
+  [NEW_USER.email]: makeUser("00000000-0000-4000-8000-000000000003", NEW_USER.email, null, "member"),
 };
 const byId = (id) => Object.values(USERS).find((u) => u.user.id === id);
 
@@ -225,40 +230,34 @@ const server = http.createServer(async (req, res) => {
       const u = byId(String(body.refresh_token ?? "").split(":")[1]) ?? USERS[TEST_USER.email];
       return send(res, 200, session(u.user));
     }
-    if (grant === "pkce" && body.auth_code === "e2e-google-code" && body.code_verifier) {
-      return send(res, 200, session(USERS[TEST_USER.email].user));
-    }
     return send(res, 400, { msg: "unsupported grant" });
   }
-  if (path === "/auth/v1/settings") return send(res, 200, { external: { email: true, google: true }, disable_signup: false });
-  // Google: het echte Supabase stuurt eerst naar Google, de nep-versie meteen terug met een code of fout.
-  if (path === "/auth/v1/authorize") {
-    const back = new URL(url.searchParams.get("redirect_to"));
-    if (back.searchParams.get("next") === "/routes?e2e=niet-uitgenodigd") {
-      back.searchParams.set("error", "server_error");
-      back.searchParams.set("error_code", "unexpected_failure");
-      back.searchParams.set("error_description", "Database error saving new user");
-    } else {
-      back.searchParams.set("code", "e2e-google-code");
-    }
-    return send(res, 302, undefined, { location: back.toString() });
+  // Inlogmail. Een adres zonder uitnodiging geeft dezelfde fout als de trigger in de echte database.
+  if (path === "/auth/v1/otp") {
+    const body = await readBody(req);
+    if (USERS[body.email]) return send(res, 200, {});
+    return send(res, 500, { code: 500, error_code: "unexpected_failure", msg: "Database error saving new user" });
   }
   if (path === "/auth/v1/verify" && req.method === "POST") {
     const body = await readBody(req);
+    if (body.token) {
+      const u = USERS[body.email];
+      if (u && body.type === "email" && body.token === CODE) return send(res, 200, session(u.user));
+      return send(res, 403, { code: 403, error_code: "otp_expired", msg: "Token has expired or is invalid" });
+    }
     const hash = String(body.token_hash ?? "");
     if (!hash.startsWith(`e2e-${body.type}-`) || USED_TOKENS.has(hash)) {
       return send(res, 403, { code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" });
     }
     USED_TOKENS.add(hash); // eenmalig, net als echt
-    return send(res, 200, session(USERS[TEST_USER.email].user));
+    return send(res, 200, session(USERS[body.type === "invite" ? NEW_USER.email : TEST_USER.email].user));
   }
   if (path === "/auth/v1/user") {
     const me = whoami(req);
-    if (req.method === "PUT" && me) return send(res, 200, me.user); // wachtwoord wijzigen
+    if (req.method === "PUT" && me) return send(res, 200, me.user); // wachtwoord of gegevens wijzigen
     return me ? send(res, 200, me.user) : send(res, 401, { msg: "invalid JWT" });
   }
   if (path === "/auth/v1/logout") return send(res, 204);
-  if (path === "/auth/v1/recover") return send(res, 200, {});
   if (path.startsWith("/auth/v1/.well-known/jwks.json")) return send(res, 200, { keys: [] });
 
   // --- Beheer: lijst met gebruikers (alleen voor de admin) ---

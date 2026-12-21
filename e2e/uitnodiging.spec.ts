@@ -17,16 +17,13 @@ test.describe("uitnodigings- en herstellinks", () => {
     await expect(page.getByRole("heading", { name: "Je bent uitgenodigd" })).toBeVisible();
     await page.getByRole("button", { name: "Account activeren" }).click();
     await expect(page).toHaveURL(/\/welkom$/);
-    await expect(page.getByRole("heading", { name: "Welkom bij Rondje" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Waar komen je activiteiten vandaan?" })).toBeVisible();
   });
 
-  test("herstellink: knop leidt naar nieuw wachtwoord kiezen", async ({ page }) => {
-    await page.goto(link("recovery", `e2e-recovery-${unique()}`));
-    await expect(page.getByRole("heading", { name: "Nieuw wachtwoord kiezen" })).toBeVisible();
-    await page.getByRole("button", { name: "Verder naar nieuw wachtwoord" }).click();
-    await expect(page).toHaveURL(/\/welkom$/);
-    await page.getByLabel("Wachtwoord").fill("nieuw-wachtwoord-123");
-    await page.getByRole("button", { name: "Aan de slag" }).click();
+  test("inloglink uit de mail: knop logt in, zonder wachtwoord te kiezen", async ({ page }) => {
+    await page.goto(`/auth/confirm?token_hash=e2e-email-${unique()}&type=email`);
+    await expect(page.getByRole("heading", { name: "Inloggen bij Rondje" })).toBeVisible();
+    await page.getByRole("button", { name: "Inloggen" }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { name: "Activiteiten", level: 1 })).toBeVisible();
   });

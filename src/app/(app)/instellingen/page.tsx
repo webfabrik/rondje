@@ -8,6 +8,7 @@ import { GarminKeyForm } from "@/components/GarminKeyForm";
 import { GarminBackfillButton } from "@/components/GarminBackfill";
 import { backfillText } from "@/lib/backfill";
 import { HeartRateForm, PasswordForm, ProfileForm } from "@/components/settings/ProfileForm";
+import { GarminSteps } from "@/components/settings/GarminSteps";
 import { MySharesList, ShareSettingsForm } from "@/components/settings/ShareSettingsForm";
 import { listMyShares } from "@/lib/share-api";
 import { SignOutButton } from "@/components/nav/SignOutButton";
@@ -117,22 +118,7 @@ async function Settings() {
               <summary className="cursor-pointer font-medium text-brand-700">
                 {garmin ? "Sleutel vervangen of koppeling verwijderen" : "Zo koppel je Garmin"}
               </summary>
-              <ol className="mt-3 list-decimal space-y-1 pl-5 text-zinc-700">
-                <li>
-                  Open{" "}
-                  <a
-                    className="font-medium text-brand-700 underline"
-                    href="https://connect.garmin.com/app/settings/personalApiToken"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Garmin Connect → Instellingen → Personal API
-                  </a>
-                  .
-                </li>
-                <li>Klik op Create, kies als geldigheid 1 jaar en kopieer de sleutel (je ziet hem maar één keer).</li>
-                <li>Plak hem hieronder. Hij wordt versleuteld opgeslagen en is daarna niet meer zichtbaar.</li>
-              </ol>
+              <GarminSteps />
               <GarminKeyForm connectionId={garmin?.id ?? null} />
             </details>
           </div>
@@ -146,7 +132,7 @@ async function Settings() {
         </p>
       </Section>
 
-      <Section id="account" title="Account">
+      <Section id="account" title="Account" desc="Je logt in met een link in je mail. Een wachtwoord mag ook, maar hoeft niet.">
         <PasswordForm />
         <div className="mt-6 border-t border-zinc-100 pt-5">
           <SignOutButton />
