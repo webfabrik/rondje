@@ -47,6 +47,30 @@ test.describe("inloggen", () => {
     }
   });
 
+  test("inloggen met Google brengt je naar de pagina waar je heen wilde", async ({ page }) => {
+    await page.goto("/routes");
+    await page.getByRole("button", { name: "Doorgaan met Google" }).click();
+    await expect(page).toHaveURL(/\/routes$/);
+    await expect(page.getByRole("heading", { name: "Routes", level: 1 })).toBeVisible();
+  });
+
+  test("Google-adres zonder uitnodiging krijgt uitleg", async ({ page }) => {
+    await page.goto("/routes?e2e=niet-uitgenodigd");
+    await page.getByRole("button", { name: "Doorgaan met Google" }).click();
+    await expect(page).toHaveURL(/\/login\?fout=uitnodiging$/);
+    await expect(page.getByText("Dit Google-adres heeft geen uitnodiging")).toBeVisible();
+  });
+
+  test("wachtwoord zichtbaar maken", async ({ page }) => {
+    await page.goto("/login");
+    const veld = page.getByLabel("Wachtwoord");
+    await veld.fill("geheim");
+    await expect(veld).toHaveAttribute("type", "password");
+    await page.getByRole("button", { name: "Tekens tonen" }).click();
+    await expect(veld).toHaveAttribute("type", "text");
+    await expect(veld).toHaveValue("geheim");
+  });
+
   test("wachtwoord vergeten verstuurt een resetlink", async ({ page }) => {
     await page.goto("/login");
     await page.getByRole("button", { name: "Wachtwoord vergeten?" }).click();

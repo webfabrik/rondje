@@ -15,6 +15,8 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${APP_PORT}`,
     trace: "retain-on-failure",
     locale: "nl-NL",
+    // Net als de gebruikers. In UTC faalt "handmatig toevoegen" tussen 0:00 en 1:00 Nederlandse tijd (al morgen).
+    timezoneId: "Europe/Amsterdam",
     // Lokaal kan een al geïnstalleerde Chromium gebruikt worden (bijv. in een cloudsessie).
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },

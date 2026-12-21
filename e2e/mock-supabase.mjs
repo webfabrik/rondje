@@ -225,7 +225,23 @@ const server = http.createServer(async (req, res) => {
       const u = byId(String(body.refresh_token ?? "").split(":")[1]) ?? USERS[TEST_USER.email];
       return send(res, 200, session(u.user));
     }
+    if (grant === "pkce" && body.auth_code === "e2e-google-code" && body.code_verifier) {
+      return send(res, 200, session(USERS[TEST_USER.email].user));
+    }
     return send(res, 400, { msg: "unsupported grant" });
+  }
+  if (path === "/auth/v1/settings") return send(res, 200, { external: { email: true, google: true }, disable_signup: false });
+  // Google: het echte Supabase stuurt eerst naar Google, de nep-versie meteen terug met een code of fout.
+  if (path === "/auth/v1/authorize") {
+    const back = new URL(url.searchParams.get("redirect_to"));
+    if (back.searchParams.get("next") === "/routes?e2e=niet-uitgenodigd") {
+      back.searchParams.set("error", "server_error");
+      back.searchParams.set("error_code", "unexpected_failure");
+      back.searchParams.set("error_description", "Database error saving new user");
+    } else {
+      back.searchParams.set("code", "e2e-google-code");
+    }
+    return send(res, 302, undefined, { location: back.toString() });
   }
   if (path === "/auth/v1/verify" && req.method === "POST") {
     const body = await readBody(req);

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { createClient } from "@/lib/supabase/client";
 import { updateMyProfile, type Profile, type Units } from "@/lib/profile-api";
 import { heartRateZones } from "@/lib/stats";
@@ -188,7 +189,7 @@ export function PasswordForm() {
     >
       <div className="flex-1">
         <label className="label" htmlFor="newpw">Nieuw wachtwoord</label>
-        <input id="newpw" type="password" minLength={8} required className="input" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
+        <PasswordInput id="newpw" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
       </div>
       <SaveButton state={state} />
     </form>
