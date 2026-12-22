@@ -10,14 +10,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const source = oauthSource((await params).bron);
   if (!source) notFound();
   const query = request.nextUrl.searchParams;
-  const code = query.get("code");
-  const state = query.get("state");
-  let result: string;
-  if (query.has("error")) result = "geweigerd";
-  else if (!code || !state) result = "mislukt";
-  else {
+  let result = "geweigerd";
+  if (!query.has("error")) {
     const db = await createClient();
-    result = connectResultCode(await finishOAuthConnect(db, source.id, code, state).catch(() => "mislukt"));
+    // Geen eigen controle van code en state: dat doet alleen de Edge Function, ook als ze ontbreken.
+    const error = await finishOAuthConnect(db, source.id, query.get("code") ?? "", query.get("state") ?? "").catch(() => "mislukt");
+    result = connectResultCode(error);
   }
   redirect(`/instellingen?${source.id}=${result}#koppelingen`);
 }

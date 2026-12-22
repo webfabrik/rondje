@@ -10,6 +10,8 @@ test("terug van Wahoo: gelukt, geweigerd of een vreemde state", async ({ page })
   await expect(page.getByText("Je hebt Wahoo geen toestemming gegeven")).toBeVisible();
   await page.goto("/koppelen/wahoo?code=e2e-wahoo-code&state=van-een-ander");
   await expect(page.getByText("Het koppelen duurde te lang")).toBeVisible();
+  await page.goto("/koppelen/wahoo");
+  await expect(page).toHaveURL(/wahoo=verlopen/);
 });
 
 test("ontkoppelen vraagt eerst wat er met de ritten moet gebeuren", async ({ page }) => {
