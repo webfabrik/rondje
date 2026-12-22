@@ -2,10 +2,11 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getConnections, highestHeartRate } from "@/lib/api";
+import { getConnections, getEnabledProviders, highestHeartRate } from "@/lib/api";
 import { displayName, getMyProfile } from "@/lib/profile-api";
 import { GarminKeyForm } from "@/components/GarminKeyForm";
 import { GarminBackfillButton } from "@/components/GarminBackfill";
+import { PolarSection } from "@/components/settings/PolarSection";
 import { backfillText } from "@/lib/backfill";
 import { HeartRateForm, PasswordForm, ProfileForm } from "@/components/settings/ProfileForm";
 import { MySharesList, ShareSettingsForm } from "@/components/settings/ShareSettingsForm";
@@ -16,12 +17,14 @@ import { dateTime } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Instellingen" };
 
-export default function SettingsPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="flex flex-col">
       <PageHeader title="Instellingen" />
       <Suspense fallback={<Loading />}>
-        <Settings />
+        <Settings searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -37,16 +40,19 @@ function Section({ id, title, desc, children }: { id: string; title: string; des
   );
 }
 
-async function Settings() {
+async function Settings({ searchParams }: { searchParams: SearchParams }) {
+  const { polar: polarResult } = await searchParams;
   const db = await createClient();
-  const [profile, connections, estimatedMax, shares] = await Promise.all([
+  const [profile, connections, estimatedMax, shares, providers] = await Promise.all([
     getMyProfile(db),
     getConnections(db),
     highestHeartRate(db),
     listMyShares(db).catch(() => []),
+    getEnabledProviders(db).catch(() => [] as string[]),
   ]);
   if (!profile) return null;
   const garmin = connections.find((c) => c.provider_id === "garmin");
+  const polar = connections.find((c) => c.provider_id === "polar");
   const name = displayName(profile);
 
   return (
@@ -137,12 +143,15 @@ async function Settings() {
             </details>
           </div>
         </div>
+        {(polar || providers.includes("polar")) && (
+          <PolarSection connection={polar ?? null} result={typeof polarResult === "string" ? polarResult : null} />
+        )}
         <p className="mt-5 text-xs text-zinc-500">
           Hoe vaak er gesynchroniseerd wordt, de limieten en wat je bij een fout doet:{" "}
           <Link href="/help/garmin" className="font-medium text-brand-700 underline">
             help over Garmin
           </Link>
-          . Later komen hier meer bronnen bij (Wahoo, Polar, Coros, …).
+          . Later komen hier meer bronnen bij (Wahoo, Suunto, Coros, …).
         </p>
       </Section>
 

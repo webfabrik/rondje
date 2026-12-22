@@ -380,6 +380,8 @@ const server = http.createServer(async (req, res) => {
           ? ACTIVITIES
           : table === "connections" && me === USERS[LIST_USER.email]
             ? [GARMIN_CONNECTION]
+            : table === "providers"
+            ? [{ id: "garmin" }, { id: "polar" }]
             : [];
     if (wantsObject) return rows.length === 1 ? send(res, 200, rows[0]) : send(res, 406, { code: "PGRST116", message: "no rows" });
     return send(res, 200, rows, { "content-range": `0-${Math.max(rows.length - 1, 0)}/${rows.length}` });
@@ -396,6 +398,17 @@ const server = http.createServer(async (req, res) => {
   }
   // Nu ophalen (sync-icoon en Jij-pagina).
   if (path === "/functions/v1/garmin-sync") return send(res, 200, { results: [{ added: 2 }] });
+  // Polar koppelen: het echte Polar stuurt na toestemming terug naar /koppelen/polar, de nep-versie meteen.
+  if (path === "/functions/v1/polar-sync") {
+    const body = await readBody(req);
+    if (body.mode === "start") {
+      return send(res, 200, { url: `${req.headers.origin}/koppelen/polar?code=e2e-polar-code&state=e2e-state` });
+    }
+    if (body.mode === "finish") {
+      return send(res, 200, body.code === "e2e-polar-code" && body.state === "e2e-state" ? { ok: true } : { error: "verlopen" });
+    }
+    return send(res, 200, body.mode === "disconnect" ? { ok: true } : { results: [{ added: 0 }] });
+  }
   if (path.startsWith("/functions/v1/")) return send(res, 200, { ok: true });
   send(res, 404, { msg: `nep-supabase kent ${req.method} ${path} niet` });
 });

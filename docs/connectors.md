@@ -97,8 +97,10 @@ pas als er een eigen mobiele app komt.
 
 ### EU1. Polar (Finland), eerste kandidaat
 
-- [ ] API-client aanmaken in het Polar-adminportaal met Maartens (of een test-) Polar Flow-account
-- [ ] Connector `polar-sync`: OAuth2 → gebruiker registreren → webhook `EXERCISE` → .FIT ophalen
+- [ ] API-client aanmaken in het Polar-adminportaal en Polar aanzetten (stappen in [help/polar.md](help/polar.md#polar-aanzetten-eenmalig))
+- [x] Connector `polar-sync`: OAuth2 → gebruiker registreren → elke 15 minuten ophalen → .FIT ([ADR 0025](adr/0025-polar-via-accesslink.md))
+- [ ] Met een echt Polar-account controleren: starttijd, cadans en .FIT
+- [ ] Later: AccessLink v4 bekijken voor oudere trainingen (v4 kan volgens derden per periode opvragen)
 - **Hoe:** AccessLink v3, OAuth2. Webhook met type `EXERCISE` en een geheim om de payload te controleren.
   Gebruik de niet-transactionele endpoints (`GET /v3/exercises`, `/v3/exercises/{id}/fit`); de oude
   transactie-endpoints zijn sinds augustus 2025 verouderd.

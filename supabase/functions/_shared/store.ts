@@ -26,6 +26,28 @@ export async function knownSourceIds(
   return known;
 }
 
+/** Marge waarbinnen twee activiteiten uit verschillende bronnen dezelfde zijn. */
+const SAME_ACTIVITY_MS = 10 * 60_000;
+
+/** Heeft de gebruiker rond deze starttijd al een activiteit uit een andere bron (bv. horloge én fietscomputer)? */
+export async function existsFromOtherSource(
+  db: SupabaseClient,
+  userId: string,
+  providerId: string,
+  start: Date,
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("activities")
+    .select("id")
+    .eq("user_id", userId)
+    .neq("provider_id", providerId)
+    .gte("start_time", new Date(start.getTime() - SAME_ACTIVITY_MS).toISOString())
+    .lte("start_time", new Date(start.getTime() + SAME_ACTIVITY_MS).toISOString())
+    .limit(1);
+  if (error) throw error;
+  return Boolean(data?.length);
+}
+
 const toInt = (v?: number) => (v === undefined ? null : Math.round(v));
 const arr = (a?: number[]) => (a ? a.map((v) => (Number.isFinite(v) ? v : null)) : null);
 const intArr = (a?: number[]) => (a ? a.map((v) => (Number.isFinite(v) ? Math.round(v) : null)) : null);

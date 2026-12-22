@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Activity as ActivityIcon, ChevronRight, Clock, Mountain, Route, SearchX } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { canSyncNow, sourceLabel } from "@/lib/sync-sources";
 import { activityMonths, getConnections, searchActivities, type ActivityListItem, type Connection } from "@/lib/api";
 import { getMyProfile } from "@/lib/profile-api";
 import { dateTime, distanceUnit, distanceValue, durationShort, elevation, type Units } from "@/lib/format";
@@ -50,7 +51,7 @@ async function Activities({ searchParams }: { searchParams: Promise<Record<strin
   const latest = newest ?? activities;
   const highlights = groupHighlights(await highlightsFor(db, activities.map((a) => a.id)));
   const chips = Object.fromEntries(activities.map((a) => [a.id, highlightChips(highlights.get(a.id) ?? [], units)]));
-  const garmin = connections.find((c) => c.provider_id === "garmin");
+  const connected = connections.some((c) => canSyncNow(c.provider_id));
   const total = months.reduce((s, m) => s + m.activities, 0);
   const timeline = buildTimeline(months);
   // Na een sprong: zijn er nieuwere activiteiten dan de gekozen maand?
@@ -61,24 +62,24 @@ async function Activities({ searchParams }: { searchParams: Promise<Record<strin
       {/* Ophalen staat als icoon in de kopbalk en, met de laatste stand, op de Jij-pagina. */}
       <PageHeader title="Activiteiten" />
 
-      {!garmin && (
+      {!connected && (
         <div className="card flex flex-col gap-3 border-brand-200 bg-brand-50/60 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-semibold">Koppel je Garmin</p>
+            <p className="font-semibold">Koppel je horloge of fietscomputer</p>
             <p className="text-sm text-zinc-600">Dan komen je runs en ritten automatisch binnen.</p>
           </div>
           <Link href="/instellingen#koppelingen" className="btn btn-primary">
-            Garmin koppelen
+            Koppelen
           </Link>
         </div>
       )}
-      {garmin?.last_error && <SyncProblem garmin={garmin} />}
+      {connections.filter((c) => c.last_error).map((c) => <SyncProblem key={c.id} connection={c} />)}
 
       {latest.length > 0 && <WeekSummary activities={latest} units={units} />}
 
       {total === 0 && !filtered ? (
         <EmptyState icon={<ActivityIcon className="size-10" />} title="Nog geen activiteiten">
-          Zodra je Garmin gekoppeld is, verschijnen je runs en ritten hier.
+          Zodra je een bron gekoppeld hebt, verschijnen je runs en ritten hier.
         </EmptyState>
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_12rem] lg:items-start">
@@ -161,28 +162,28 @@ function WeekSummary({ activities, units }: { activities: ActivityListItem[]; un
   );
 }
 
-/** Begrijpelijke melding als de Garmin-sync mislukt, met wat je kunt doen. */
-function SyncProblem({ garmin }: { garmin: Connection }) {
-  const needsKey = garmin.error_kind === "auth" || garmin.status === "error";
+/** Begrijpelijke melding als de sync van een bron mislukt, met wat je kunt doen. */
+function SyncProblem({ connection: c }: { connection: Connection }) {
+  const needsAccess = c.error_kind === "auth" || c.status === "error";
   return (
     <div className="card flex flex-col gap-3 border-red-200 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
         <p className="font-semibold">
-          Garmin-sync mislukt
-          {garmin.error_count > 1 && <span className="font-normal text-red-700"> · {garmin.error_count} keer op rij</span>}
-          {garmin.last_synced_at && (
-            <span className="font-normal text-red-700"> · laatst gelukt {dateTime(garmin.last_synced_at)}</span>
+          {sourceLabel(c.provider_id)}-sync mislukt
+          {c.error_count > 1 && <span className="font-normal text-red-700"> · {c.error_count} keer op rij</span>}
+          {c.last_synced_at && (
+            <span className="font-normal text-red-700"> · laatst gelukt {dateTime(c.last_synced_at)}</span>
           )}
         </p>
-        <p className="mt-0.5 text-red-800">{garmin.last_error}</p>
+        <p className="mt-0.5 text-red-800">{c.last_error}</p>
       </div>
       <div className="flex shrink-0 gap-2">
-        <Link href="/help/garmin#foutmeldingen-en-wat-je-doet" className="btn btn-secondary btn-sm">
+        <Link href={`/help/${c.provider_id}#foutmeldingen-en-wat-je-doet`} className="btn btn-secondary btn-sm">
           Uitleg
         </Link>
-        {needsKey && (
+        {needsAccess && (
           <Link href="/instellingen#koppelingen" className="btn btn-primary btn-sm">
-            Nieuwe sleutel
+            {c.provider_id === "garmin" ? "Nieuwe sleutel" : "Opnieuw koppelen"}
           </Link>
         )}
       </div>
