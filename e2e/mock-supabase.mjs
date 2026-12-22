@@ -206,6 +206,15 @@ const GARMIN_CONNECTION = {
   backfill_started_at: "2026-12-16T21:00:00Z",
   backfill_finished_at: null,
 };
+const WAHOO_CONNECTION = {
+  ...GARMIN_CONNECTION,
+  id: "00000000-0000-4000-8000-0000000000c2",
+  provider_id: "wahoo",
+  backfill_status: null,
+  backfill_before: null,
+  backfill_count: 0,
+  backfill_started_at: null,
+};
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -379,9 +388,9 @@ const server = http.createServer(async (req, res) => {
         : table === "activities" && me === USERS[LIST_USER.email] && listQuery
           ? ACTIVITIES
           : table === "connections" && me === USERS[LIST_USER.email]
-            ? [GARMIN_CONNECTION]
+            ? [GARMIN_CONNECTION, WAHOO_CONNECTION]
             : table === "providers"
-            ? [{ id: "garmin" }, { id: "polar" }]
+            ? [{ id: "garmin" }, { id: "polar" }, { id: "wahoo" }]
             : [];
     if (wantsObject) return rows.length === 1 ? send(res, 200, rows[0]) : send(res, 406, { code: "PGRST116", message: "no rows" });
     return send(res, 200, rows, { "content-range": `0-${Math.max(rows.length - 1, 0)}/${rows.length}` });
@@ -398,14 +407,15 @@ const server = http.createServer(async (req, res) => {
   }
   // Nu ophalen (sync-icoon en Jij-pagina).
   if (path === "/functions/v1/garmin-sync") return send(res, 200, { results: [{ added: 2 }] });
-  // Polar koppelen: het echte Polar stuurt na toestemming terug naar /koppelen/polar, de nep-versie meteen.
-  if (path === "/functions/v1/polar-sync") {
+  // Polar en Wahoo koppelen: de echte bron stuurt na toestemming terug naar /koppelen/<bron>, de nep-versie meteen.
+  const source = path.match(/^\/functions\/v1\/(polar|wahoo)-sync$/)?.[1];
+  if (source) {
     const body = await readBody(req);
     if (body.mode === "start") {
-      return send(res, 200, { url: `${req.headers.origin}/koppelen/polar?code=e2e-polar-code&state=e2e-state` });
+      return send(res, 200, { url: `${req.headers.origin}/koppelen/${source}?code=e2e-${source}-code&state=e2e-state` });
     }
     if (body.mode === "finish") {
-      return send(res, 200, body.code === "e2e-polar-code" && body.state === "e2e-state" ? { ok: true } : { error: "verlopen" });
+      return send(res, 200, body.code === `e2e-${source}-code` && body.state === "e2e-state" ? { ok: true } : { error: "verlopen" });
     }
     return send(res, 200, body.mode === "disconnect" ? { ok: true } : { results: [{ added: 0 }] });
   }

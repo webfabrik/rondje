@@ -123,3 +123,26 @@ export async function saveActivity(
   }
   return activityId;
 }
+
+/** Wis alles van één bron: activiteiten, originele bestanden en de lijst van eerder verwijderde activiteiten. */
+export async function deleteActivitiesFrom(db: SupabaseClient, userId: string, providerId: string): Promise<void> {
+  for (;;) {
+    const { data, error } = await db
+      .from("activities")
+      .select("id, raw_file_path")
+      .eq("user_id", userId)
+      .eq("provider_id", providerId)
+      .limit(100);
+    if (error) throw error;
+    if (!data?.length) break;
+    const files = data.map((a) => a.raw_file_path as string | null).filter((p) => p !== null);
+    if (files.length) {
+      const { error: fe } = await db.storage.from("activity-files").remove(files);
+      if (fe) throw fe;
+    }
+    const { error: de } = await db.from("activities").delete().in("id", data.map((a) => a.id as string));
+    if (de) throw de;
+  }
+  const { error } = await db.from("excluded_activities").delete().eq("user_id", userId).eq("provider_id", providerId);
+  if (error) throw error;
+}

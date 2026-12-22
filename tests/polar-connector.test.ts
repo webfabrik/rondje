@@ -13,7 +13,7 @@ import {
   POLAR_MAX_PER_RUN,
   registerPolarUser,
 } from "../supabase/functions/_shared/polar.ts";
-import { polarMessage, polarResultCode } from "../src/lib/polar-connect.ts";
+import { connectMessage, connectResultCode, oauthSource } from "../src/lib/oauth-connect.ts";
 
 const creds = { clientId: "id", clientSecret: "geheim", redirectUri: "https://rondje.example/koppelen/polar" };
 const m = (o: object) => o as never;
@@ -151,10 +151,11 @@ test("lege lijst (204) en maximum per run", async () => {
 });
 
 test("uitkomst in de URL: alleen bekende codes", () => {
-  assert.equal(polarResultCode(null), "gekoppeld");
-  assert.equal(polarResultCode("bezet"), "bezet");
-  assert.equal(polarResultCode("gekoppeld"), "mislukt");
-  assert.equal(polarResultCode("iets anders"), "mislukt");
-  assert.equal(polarMessage("constructor"), null);
-  assert.equal(polarMessage("gekoppeld")?.ok, true);
+  assert.equal(connectResultCode(null), "gekoppeld");
+  assert.equal(connectResultCode("bezet"), "bezet");
+  assert.equal(connectResultCode("gekoppeld"), "mislukt");
+  assert.equal(connectResultCode("constructor"), "mislukt");
+  assert.equal(connectResultCode("iets anders"), "mislukt");
+  assert.equal(connectMessage(oauthSource("polar")!, "constructor"), null);
+  assert.equal(connectMessage(oauthSource("polar")!, "gekoppeld")?.ok, true);
 });

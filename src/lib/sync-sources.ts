@@ -12,6 +12,7 @@ export interface SyncSource {
 export const SYNC_SOURCES: Record<string, SyncSource> = {
   garmin: { label: "Garmin", syncNow: true, schedule: "automatisch elke 10 minuten" },
   polar: { label: "Polar", syncNow: true, schedule: "automatisch elke 15 minuten" },
+  wahoo: { label: "Wahoo", syncNow: true, schedule: "nieuwe ritten meldt Wahoo zelf" },
   strava: { label: "Strava", syncNow: false },
 };
 

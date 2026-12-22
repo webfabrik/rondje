@@ -6,7 +6,8 @@ import { getConnections, getEnabledProviders, highestHeartRate } from "@/lib/api
 import { displayName, getMyProfile } from "@/lib/profile-api";
 import { GarminKeyForm } from "@/components/GarminKeyForm";
 import { GarminBackfillButton } from "@/components/GarminBackfill";
-import { PolarSection } from "@/components/settings/PolarSection";
+import { OAuthSection } from "@/components/settings/OAuthSection";
+import { OAUTH_SOURCES } from "@/lib/oauth-connect";
 import { backfillText } from "@/lib/backfill";
 import { HeartRateForm, PasswordForm, ProfileForm } from "@/components/settings/ProfileForm";
 import { MySharesList, ShareSettingsForm } from "@/components/settings/ShareSettingsForm";
@@ -41,7 +42,7 @@ function Section({ id, title, desc, children }: { id: string; title: string; des
 }
 
 async function Settings({ searchParams }: { searchParams: SearchParams }) {
-  const { polar: polarResult } = await searchParams;
+  const query = await searchParams;
   const db = await createClient();
   const [profile, connections, estimatedMax, shares, providers] = await Promise.all([
     getMyProfile(db),
@@ -52,7 +53,6 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
   ]);
   if (!profile) return null;
   const garmin = connections.find((c) => c.provider_id === "garmin");
-  const polar = connections.find((c) => c.provider_id === "polar");
   const name = displayName(profile);
 
   return (
@@ -143,15 +143,25 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
             </details>
           </div>
         </div>
-        {(polar || providers.includes("polar")) && (
-          <PolarSection connection={polar ?? null} result={typeof polarResult === "string" ? polarResult : null} />
-        )}
+        {OAUTH_SOURCES.map((source) => {
+          const connection = connections.find((c) => c.provider_id === source.id) ?? null;
+          const result = query[source.id];
+          if (!connection && !providers.includes(source.id)) return null;
+          return (
+            <OAuthSection
+              key={source.id}
+              source={source}
+              connection={connection}
+              result={typeof result === "string" ? result : null}
+            />
+          );
+        })}
         <p className="mt-5 text-xs text-zinc-500">
           Hoe vaak er gesynchroniseerd wordt, de limieten en wat je bij een fout doet:{" "}
           <Link href="/help/garmin" className="font-medium text-brand-700 underline">
             help over Garmin
           </Link>
-          . Later komen hier meer bronnen bij (Wahoo, Suunto, Coros, …).
+          . Later komen hier meer bronnen bij (Suunto, Coros, …).
         </p>
       </Section>
 

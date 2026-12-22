@@ -41,6 +41,7 @@
     "node_modules",
     "supabase/functions/garmin-sync",
     "supabase/functions/polar-sync",
+    "supabase/functions/wahoo-sync",
     "supabase/functions/admin-users"
   ]
 }

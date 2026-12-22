@@ -16,11 +16,11 @@ import {
   PolarError,
   registerPolarUser,
 } from "../_shared/polar.ts";
+import { consumeOAuthState, createOAuthState } from "../_shared/oauth-state.ts";
 import { existsFromOtherSource, knownSourceIds, saveActivity } from "../_shared/store.ts";
 
 const PROVIDER = "polar";
 const DEFAULT_REDIRECT_URI = "https://rondje.webfabrik.nl/koppelen/polar";
-const STATE_VALID_MIN = 15;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -103,31 +103,12 @@ async function syncAll(db: SupabaseClient, userId: string | null) {
 }
 
 async function start(db: SupabaseClient, userId: string, creds: PolarCredentials) {
-  const state = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
-  // Oude pogingen van deze gebruiker opruimen: alleen de laatste telt.
-  await db.from("oauth_states").delete().eq("user_id", userId).eq("provider_id", PROVIDER);
-  const { error } = await db.from("oauth_states").insert({
-    state,
-    user_id: userId,
-    provider_id: PROVIDER,
-    expires_at: new Date(Date.now() + STATE_VALID_MIN * 60_000).toISOString(),
-  });
-  if (error) throw error;
+  const state = await createOAuthState(db, userId, PROVIDER);
   return json({ url: polarAuthorizeUrl(creds, state) });
 }
 
-/** De state moet van déze gebruiker zijn: zo kan niemand jouw Polar aan zijn account hangen, of andersom. */
 async function finish(db: SupabaseClient, userId: string, creds: PolarCredentials, code: string, state: string) {
-  const { data: used, error } = await db
-    .from("oauth_states")
-    .delete()
-    .eq("state", state)
-    .eq("user_id", userId)
-    .eq("provider_id", PROVIDER)
-    .gt("expires_at", new Date().toISOString())
-    .select("state");
-  if (error) throw error;
-  if (!used?.length) return json({ error: "verlopen" });
+  if (!(await consumeOAuthState(db, userId, PROVIDER, state))) return json({ error: "verlopen" });
 
   const t = await exchangePolarCode(code, creds);
   await registerPolarUser(t.token, userId);
