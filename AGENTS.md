@@ -41,7 +41,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | --- | --- | --- |
 | Website | Next.js 16 (App Router, `cacheComponents`) in `src/`, op Vercel | Lees `node_modules/next/dist/docs/` bij twijfel: deze Next-versie wijkt af van je trainingsdata |
 | Database, auth, opslag | Supabase project `snqpcvavqmjlayvgomkq` (eu-central-1) | Postgres + PostGIS, Auth, Storage, Vault, pg_cron |
-| Connectors | Supabase Edge Functions in `supabase/functions/` | `garmin-sync` (elke 10 min nieuwe activiteiten, en elke 10 min de backfill van de volledige geschiedenis), `polar-sync` (OAuth-koppeling en elke 15 min, ADR 0025), gedeelde code in `_shared/`. `garmin-sync` draait in us-east-1 (`x-region`, ADR 0015) |
+| Connectors | Supabase Edge Functions in `supabase/functions/` | `garmin-sync` (elke 10 min nieuwe activiteiten, en elke 10 min de backfill van de volledige geschiedenis), `polar-sync` (OAuth-koppeling en elke 15 min, ADR 0025), `wahoo-sync` (OAuth-koppeling, webhook `/webhook`, geschiedenis en vangnet, ADR 0026), gedeelde code in `_shared/`. `garmin-sync` draait in us-east-1 (`x-region`, ADR 0015) |
 | Beheeracties | Edge Function `admin-users` | Alles wat de service role nodig heeft (uitnodigen, blokkeren, verwijderen) |
 | Routebouwer | Browser → Valhalla (valhalla1.openstreetmap.de, geen sleutel), terugval OSRM. Geen serverfunctie | Logica `src/lib/route-editor.ts`, routers `src/lib/routers/`, UI `src/components/route-editor/` |
 
@@ -129,4 +129,4 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 `/activiteit/nieuw` handmatig toevoegen (plusje in kopbalk/zijbalk; RPC `create_manual_activity`, bron `manual`, optioneel route via `/routes/plannen?voor=activiteit`) ·
 `/deel/[token]` openbare deelpagina (zonder login, + `kaartje?formaat=` PNG en `opengraph-image`) ·
 `/routes`, `/routes/[id]`, `/routes/plannen` · `/trainingsplan` · `/jij` (mobiele verzamelpagina) · `/instellingen` (profiel, eenheden, hartslag,
-koppelingen, account) · `/koppelen/polar` (terugkeer van Polar, code inwisselen) · `/help`, `/help/[onderwerp]` · `/beheer` (alleen admins) · `/login`, `/welkom`, `/auth/confirm` (knop die een eenmalige link verzilvert).
+koppelingen, account) · `/koppelen/[bron]` (terugkeer van Polar of Wahoo, code inwisselen; bronnen in `src/lib/oauth-connect.ts`) · `/help`, `/help/[onderwerp]` · `/beheer` (alleen admins) · `/login`, `/welkom`, `/auth/confirm` (knop die een eenmalige link verzilvert).

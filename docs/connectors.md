@@ -61,17 +61,22 @@ pas als er een eigen mobiele app komt.
 
 ### NL3. Wahoo
 
-- [ ] Ontwikkelaarsaccount aanvragen en de API-voorwaarden lezen
-- [ ] Connector `wahoo-sync`: OAuth2-koppeling in `/instellingen`, webhook `workout_summary` ontvangen, .FIT ophalen
+- [ ] App aanmaken bij Wahoo en Wahoo aanzetten (stappen in [help/wahoo.md](help/wahoo.md#wahoo-aanzetten-eenmalig))
+- [x] Connector `wahoo-sync`: OAuth2, webhook `workout_summary`, geschiedenis, .FIT ([ADR 0026](adr/0026-wahoo-via-cloud-api.md))
+- [ ] Met een echt Wahoo-account controleren: webhook, starttijd en .FIT
+- [ ] Van sandbox naar productie laten zetten zodra er meer dan een paar gebruikers zijn
 - **Waarom:** veel gebruikt bij wielrenners (ELEMNT-fietscomputers, KICKR-trainers), dus relevant voor het clubje.
-- **Hoe:** Wahoo Cloud API (`api.wahooligan.com`), OAuth2. Webhooks met `workout_summary`; scope
-  `offline_data` geeft een refresh token (access token ~2 uur). Mislukte webhooks probeert Wahoo opnieuw
-  na 30 min, 4 uur, 24 uur en 72 uur.
-- **Nodig:** aanvraag via het Wahoo-ontwikkelaarsportaal; apps beginnen in een sandbox en moeten worden
-  goedgekeurd voor productie. Precieze eisen niet gevonden.
+- **Hoe:** Wahoo Cloud API (`api.wahooligan.com`), OAuth2. Access token 2 uur, refresh-token werkt één keer, hooguit
+  10 openstaande access tokens per gebruiker. Webhook met scope `offline_data`; mislukte meldingen probeert Wahoo
+  opnieuw na 30 min, 4 uur, 24 uur en 72 uur (volgens derden).
+- **Beperking:** ritten die Wahoo zelf van een andere app kreeg, geeft de API niet door.
+- **Limieten per app:** sandbox 25 per 5 min, 100 per uur, 250 per dag; productie 200, 1.000 en 5.000 (volgens derden).
+  Bestanden downloaden en tokens vernieuwen tellen niet mee.
+- **Voorwaarden:** trekt een gebruiker de toestemming in, dan moeten zijn gegevens weg, tenzij je met de gebruiker anders
+  afspreekt. Wahoo mag eisen dat opgeslagen gegevens binnen 48 uur verdwijnen.
 - **Kosten:** geen bekend.
-- **Bronnen:** [developers.wahooligan.com](https://developers.wahooligan.com),
-  [Wahoo-webhooks (apis.io)](https://apis.io/asyncapis/wahoo/wahoo-webhooks-asyncapi/)
+- **Bronnen:** [Wahoo Cloud API](https://cloud-api.wahooligan.com), [ontwikkelaarsportaal](https://developers.wahooligan.com),
+  [API-voorwaarden](https://www.wahoofitness.com/wahoo-api-agreement)
 
 ### NL4. Fitbit / Google Pixel Watch
 

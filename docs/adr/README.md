@@ -41,3 +41,4 @@ een keuze niet opnieuw uit te zoeken, en weet iedereen (ook een AI-assistent) wa
 | [0022](0022-kaarten-openfreemap.md) | Kaarten: vectorkaart van OpenFreeMap; het deelkaartje tekent zijn kaart zelf uit dezelfde tegels | Geaccepteerd |
 | [0023](0023-inloggen-met-google.md) | Inloggen met Google naast wachtwoord, alleen voor genodigden | Geaccepteerd |
 | [0025](0025-polar-via-accesslink.md) | Polar via AccessLink v3 met OAuth2, elke 15 minuten ophalen | Geaccepteerd |
+| [0026](0026-wahoo-via-cloud-api.md) | Wahoo via de Cloud API: webhook voor nieuwe ritten, lijst voor geschiedenis en als vangnet | Geaccepteerd |

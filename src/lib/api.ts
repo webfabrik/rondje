@@ -3,6 +3,7 @@
 import { FunctionRegion, type SupabaseClient } from "@supabase/supabase-js";
 import type { Sport } from "./connectors/types";
 import type { ManualPayload } from "./manual-activity";
+import type { OAuthSource } from "./oauth-connect";
 
 export interface ActivityListItem {
   id: string;
@@ -73,7 +74,7 @@ export interface Connection {
   status: "active" | "error" | "disabled";
   last_synced_at: string | null;
   last_error: string | null;
-  /** Soort van de laatste fout (zie docs/help/garmin.md en polar.md). */
+  /** Soort van de laatste fout (zie docs/help/garmin.md, polar.md en wahoo.md). */
   error_kind: "auth" | "rate_limit" | "garmin_down" | "source_down" | "other" | null;
   /** Aantal mislukte synchronisaties op rij. */
   error_count: number;
@@ -234,8 +235,10 @@ export interface SyncResults {
   message?: string;
 }
 
-async function invokePolar<T>(db: SupabaseClient, body: Record<string, string>) {
-  const { data, error } = await db.functions.invoke("polar-sync", { body });
+type OAuthSourceId = OAuthSource["id"];
+
+async function invokeSource<T>(db: SupabaseClient, source: OAuthSourceId, body: Record<string, string | boolean>) {
+  const { data, error } = await db.functions.invoke(`${source}-sync`, { body });
   if (error) throw error;
   return data as T;
 }
@@ -244,7 +247,8 @@ async function invokePolar<T>(db: SupabaseClient, body: Record<string, string>) 
 export async function syncNow(db: SupabaseClient): Promise<SyncResults> {
   const run: Record<string, () => Promise<SyncResults>> = {
     garmin: () => syncGarminNow(db),
-    polar: () => invokePolar<SyncResults>(db, { mode: "manual" }),
+    polar: () => invokeSource<SyncResults>(db, "polar", { mode: "manual" }),
+    wahoo: () => invokeSource<SyncResults>(db, "wahoo", { mode: "manual" }),
   };
   const sources = (await getConnections(db)).map((c) => c.provider_id).filter((id) => id in run);
   if (!sources.length) return { results: [], message: "Nog geen bron gekoppeld" };
@@ -265,22 +269,27 @@ export async function getEnabledProviders(db: SupabaseClient): Promise<string[]>
   return (data ?? []).map((p) => p.id as string);
 }
 
-/** Begin met koppelen: geeft het adres waar je Polar toestemming geeft. */
-export async function startPolarConnect(db: SupabaseClient) {
-  const r = await invokePolar<{ url?: string; error?: string }>(db, { mode: "start" });
+/** Begin met koppelen: geeft het adres waar je de bron toestemming geeft. */
+export async function startOAuthConnect(db: SupabaseClient, source: OAuthSourceId) {
+  const r = await invokeSource<{ url?: string; error?: string }>(db, source, { mode: "start" });
   if (!r.url) throw new Error(r.error ?? "mislukt");
   return r.url;
 }
 
-/** Rond het koppelen af met de code en state die Polar meestuurt. Geeft een foutcode, of null als het gelukt is. */
-export async function finishPolarConnect(db: SupabaseClient, code: string, state: string): Promise<string | null> {
-  const r = await invokePolar<{ ok?: boolean; error?: string }>(db, { mode: "finish", code, state });
+/** Rond het koppelen af met de code en state die de bron meestuurt. Geeft een foutcode, of null als het gelukt is. */
+export async function finishOAuthConnect(
+  db: SupabaseClient,
+  source: OAuthSourceId,
+  code: string,
+  state: string,
+): Promise<string | null> {
+  const r = await invokeSource<{ ok?: boolean; error?: string }>(db, source, { mode: "finish", code, state });
   return r.ok ? null : (r.error ?? "mislukt");
 }
 
-/** Verwijder de koppeling, ook bij Polar zelf. */
-export async function disconnectPolar(db: SupabaseClient) {
-  const r = await invokePolar<{ ok?: boolean; error?: string }>(db, { mode: "disconnect" });
+/** Verwijder de koppeling, ook bij de bron zelf. Met `wipe` ook alle activiteiten van die bron (alleen als canWipe). */
+export async function disconnectOAuth(db: SupabaseClient, source: OAuthSourceId, wipe = false) {
+  const r = await invokeSource<{ ok?: boolean; error?: string }>(db, source, { mode: "disconnect", wipe });
   if (!r.ok) throw new Error(r.error ?? "mislukt");
 }
 
