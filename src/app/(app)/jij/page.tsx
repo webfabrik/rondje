@@ -68,7 +68,7 @@ async function You() {
       <nav aria-label="Jij" className="card divide-y divide-zinc-100 overflow-hidden">
         <Row href="/trainingsplan" icon={CalendarDays} title="Trainingsplan" desc="Je plan richting een doel" />
         <Row href="/routes/plannen" icon={MapPinned} title="Route plannen" desc="Nieuwe route op de kaart" />
-        <Row href="/instellingen" icon={Settings} title="Instellingen" desc="Profiel, eenheden, hartslag, Garmin" />
+        <Row href="/instellingen" icon={Settings} title="Instellingen" desc="Profiel, eenheden, hartslag, koppelingen" />
         <Row href="/help" icon={LifeBuoy} title="Help" desc="Hoe Rondje werkt" />
         {profile.role === "admin" && <Row href="/beheer" icon={ShieldCheck} title="Beheer" desc="Leden uitnodigen en beheren" />}
       </nav>

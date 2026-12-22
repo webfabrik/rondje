@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { syncGarminNow } from "@/lib/api";
+import { syncNow } from "@/lib/api";
 
 /**
- * Nu ophalen bij je gekoppelde bronnen (nu alleen Garmin). Twee vormen:
+ * Nu ophalen bij je gekoppelde bronnen. Twee vormen:
  * - "icon": rond knopje in de kopbalk/zijbalk; de uitkomst verschijnt kort als melding.
  * - "button": gewone knop met tekst (Jij-pagina); de uitkomst staat ernaast.
  */
@@ -26,7 +26,7 @@ export function SyncButton({ variant = "button" }: { variant?: "icon" | "button"
     setBusy(true);
     setMsg(null);
     try {
-      const r = await syncGarminNow(createClient());
+      const r = await syncNow(createClient());
       const err = r.results.find((x) => x.error)?.error;
       const added = r.results.reduce((n, x) => n + (x.added ?? 0), 0);
       setMsg(

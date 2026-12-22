@@ -73,8 +73,8 @@ export interface Connection {
   status: "active" | "error" | "disabled";
   last_synced_at: string | null;
   last_error: string | null;
-  /** Soort van de laatste fout (zie docs/help/garmin.md). */
-  error_kind: "auth" | "rate_limit" | "garmin_down" | "other" | null;
+  /** Soort van de laatste fout (zie docs/help/garmin.md en polar.md). */
+  error_kind: "auth" | "rate_limit" | "garmin_down" | "source_down" | "other" | null;
   /** Aantal mislukte synchronisaties op rij. */
   error_count: number;
   /** Volledige geschiedenis importeren (zie docs/help/garmin.md). */
@@ -227,6 +227,61 @@ export async function syncGarminNow(db: SupabaseClient) {
   });
   if (error) throw error;
   return data as { results: { added?: number; error?: string }[]; message?: string };
+}
+
+export interface SyncResults {
+  results: { added?: number; error?: string }[];
+  message?: string;
+}
+
+async function invokePolar<T>(db: SupabaseClient, body: Record<string, string>) {
+  const { data, error } = await db.functions.invoke("polar-sync", { body });
+  if (error) throw error;
+  return data as T;
+}
+
+/** Nu ophalen bij alle gekoppelde bronnen. Eén bron die niet bereikbaar is, houdt de andere niet tegen. */
+export async function syncNow(db: SupabaseClient): Promise<SyncResults> {
+  const run: Record<string, () => Promise<SyncResults>> = {
+    garmin: () => syncGarminNow(db),
+    polar: () => invokePolar<SyncResults>(db, { mode: "manual" }),
+  };
+  const sources = (await getConnections(db)).map((c) => c.provider_id).filter((id) => id in run);
+  if (!sources.length) return { results: [], message: "Nog geen bron gekoppeld" };
+  const settled = await Promise.allSettled(sources.map((id) => run[id]()));
+  return {
+    results: settled.flatMap((s) =>
+      s.status === "fulfilled"
+        ? s.value.results
+        : [{ error: s.reason instanceof Error ? s.reason.message : String(s.reason) }],
+    ),
+  };
+}
+
+/** Bronnen die je nu kunt koppelen (`providers.enabled`). */
+export async function getEnabledProviders(db: SupabaseClient): Promise<string[]> {
+  const { data, error } = await db.from("providers").select("id").eq("enabled", true);
+  if (error) throw error;
+  return (data ?? []).map((p) => p.id as string);
+}
+
+/** Begin met koppelen: geeft het adres waar je Polar toestemming geeft. */
+export async function startPolarConnect(db: SupabaseClient) {
+  const r = await invokePolar<{ url?: string; error?: string }>(db, { mode: "start" });
+  if (!r.url) throw new Error(r.error ?? "mislukt");
+  return r.url;
+}
+
+/** Rond het koppelen af met de code en state die Polar meestuurt. Geeft een foutcode, of null als het gelukt is. */
+export async function finishPolarConnect(db: SupabaseClient, code: string, state: string): Promise<string | null> {
+  const r = await invokePolar<{ ok?: boolean; error?: string }>(db, { mode: "finish", code, state });
+  return r.ok ? null : (r.error ?? "mislukt");
+}
+
+/** Verwijder de koppeling, ook bij Polar zelf. */
+export async function disconnectPolar(db: SupabaseClient) {
+  const r = await invokePolar<{ ok?: boolean; error?: string }>(db, { mode: "disconnect" });
+  if (!r.ok) throw new Error(r.error ?? "mislukt");
 }
 
 /**

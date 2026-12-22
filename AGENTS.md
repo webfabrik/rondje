@@ -41,7 +41,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | --- | --- | --- |
 | Website | Next.js 16 (App Router, `cacheComponents`) in `src/`, op Vercel | Lees `node_modules/next/dist/docs/` bij twijfel: deze Next-versie wijkt af van je trainingsdata |
 | Database, auth, opslag | Supabase project `snqpcvavqmjlayvgomkq` (eu-central-1) | Postgres + PostGIS, Auth, Storage, Vault, pg_cron |
-| Connectors | Supabase Edge Functions in `supabase/functions/` | `garmin-sync` (elke 10 min nieuwe activiteiten, en elke 10 min de backfill van de volledige geschiedenis), gedeelde code in `_shared/`. Draait in us-east-1 (`x-region`, ADR 0015) |
+| Connectors | Supabase Edge Functions in `supabase/functions/` | `garmin-sync` (elke 10 min nieuwe activiteiten, en elke 10 min de backfill van de volledige geschiedenis), `polar-sync` (OAuth-koppeling en elke 15 min, ADR 0025), gedeelde code in `_shared/`. `garmin-sync` draait in us-east-1 (`x-region`, ADR 0015) |
 | Beheeracties | Edge Function `admin-users` | Alles wat de service role nodig heeft (uitnodigen, blokkeren, verwijderen) |
 | Routebouwer | Browser → Valhalla (valhalla1.openstreetmap.de, geen sleutel), terugval OSRM. Geen serverfunctie | Logica `src/lib/route-editor.ts`, routers `src/lib/routers/`, UI `src/components/route-editor/` |
 
@@ -64,7 +64,7 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 | --- | --- |
 | `profiles` | Eén per gebruiker: naam, `role` (`admin`/`member`), `units`, hartslaginstellingen (`max_heart_rate`, `hr_zones`) |
 | `invites` | Uitgenodigde e-mailadressen. Een trigger op `auth.users` weigert accounts zonder uitnodiging |
-| `providers`, `connections` | Bronnen en koppelingen per gebruiker; sleutel en bewaard bearer-token in Vault (`save_provider_key`, `save_connection_token`); `error_kind`/`error_count` voor foutmeldingen |
+| `providers`, `connections` | Bronnen (`enabled` = te koppelen bij Instellingen) en koppelingen per gebruiker; `oauth_states` = lopende OAuth-pogingen; sleutel en bewaard bearer-token in Vault (`save_provider_key`, `save_connection_token`); `error_kind`/`error_count` voor foutmeldingen |
 | `activities`, `activity_streams` | Eigen activiteitenformaat + tijdreeksen (GPS, hoogte, hartslag, snelheid, cadans, vermogen, temperatuur). `activities.route_preview` = SVG-lijntje voor de lijst (trigger). Labels `favorite`, `event_type`; `route_group` (zelfde rondje) en `route_id` (volgt opgeslagen route) zet een trigger. Lijst en tijdlijn via `search_activities`/`activity_months` |
 | `sync_runs` | Logboek van synchronisaties |
 | `activity_shares` | Openbare deellinks (token per activiteit). Anon leest alleen via `get_shared_activity(token)`, die `profiles.share_fields`/`share_hide_ends` in de database toepast (ADR 0018) |
@@ -129,4 +129,4 @@ Taal van de app, code-commentaar, commits en PR's: **Nederlands**. Live op https
 `/activiteit/nieuw` handmatig toevoegen (plusje in kopbalk/zijbalk; RPC `create_manual_activity`, bron `manual`, optioneel route via `/routes/plannen?voor=activiteit`) ·
 `/deel/[token]` openbare deelpagina (zonder login, + `kaartje?formaat=` PNG en `opengraph-image`) ·
 `/routes`, `/routes/[id]`, `/routes/plannen` · `/trainingsplan` · `/jij` (mobiele verzamelpagina) · `/instellingen` (profiel, eenheden, hartslag,
-koppelingen, account) · `/help`, `/help/[onderwerp]` · `/beheer` (alleen admins) · `/login`, `/welkom`, `/auth/confirm` (knop die een eenmalige link verzilvert).
+koppelingen, account) · `/koppelen/polar` (terugkeer van Polar, code inwisselen) · `/help`, `/help/[onderwerp]` · `/beheer` (alleen admins) · `/login`, `/welkom`, `/auth/confirm` (knop die een eenmalige link verzilvert).

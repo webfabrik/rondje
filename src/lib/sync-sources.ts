@@ -1,4 +1,4 @@
-// Bronnen waar activiteiten vandaan komen. Nu alleen Garmin; nieuwe connectors (zie docs/connectors.md)
+// Bronnen waar activiteiten vandaan komen. Nieuwe connectors (zie docs/connectors.md)
 // komen hier bij, zodat het sync-icoon en de lijst op de Jij-pagina ze vanzelf meenemen.
 
 export interface SyncSource {
@@ -11,6 +11,7 @@ export interface SyncSource {
 
 export const SYNC_SOURCES: Record<string, SyncSource> = {
   garmin: { label: "Garmin", syncNow: true, schedule: "automatisch elke 10 minuten" },
+  polar: { label: "Polar", syncNow: true, schedule: "automatisch elke 15 minuten" },
   strava: { label: "Strava", syncNow: false },
 };
 

@@ -9,7 +9,9 @@ const PUBLIC_PATHS = ["/login", "/auth", "/deel/", "/manifest.webmanifest"];
 export async function proxy(request: NextRequest) {
   // Bevestigingslinks uit e-mails kunnen op elke pagina met ?code= landen.
   const code = request.nextUrl.searchParams.get("code");
-  if (code && !request.nextUrl.pathname.startsWith("/auth/callback")) {
+  // /koppelen/<bron> krijgt zijn eigen ?code= van de bron (bv. Polar); die is niet van Supabase.
+  const ownCode = ["/auth/callback", "/koppelen/"].some((p) => request.nextUrl.pathname.startsWith(p));
+  if (code && !ownCode) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/callback";
     return NextResponse.redirect(url);

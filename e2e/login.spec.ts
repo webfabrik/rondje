@@ -24,7 +24,7 @@ test.describe("inloggen", () => {
 
   test("met juist wachtwoord kom je bij je activiteiten", async ({ page }) => {
     await login(page);
-    await expect(page.getByText("Koppel je Garmin")).toBeVisible();
+    await expect(page.getByText("Koppel je horloge of fietscomputer")).toBeVisible();
   });
 
   test("al ingelogd: /login stuurt door naar de app", async ({ page }) => {
